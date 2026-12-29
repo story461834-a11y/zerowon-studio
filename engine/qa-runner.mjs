@@ -213,11 +213,17 @@ export async function runMobilePlaywrightQa({ appDir, screenshotPath }) {
       const firstBtn = page.locator('button:visible').first();
       if ((await firstBtn.count()) > 0) {
         await firstBtn.tap({ timeout: 2500 });
-        await page.waitForTimeout(350);
+        await page.waitForTimeout(1600);
+        // Perform a gentle touch swipe across center so active gameplay/particles render in thumbnail
+        await page.mouse.move(195, 420);
+        await page.mouse.down();
+        await page.mouse.move(280, 320, { steps: 6 });
+        await page.mouse.up();
+        await page.waitForTimeout(450);
         report.tapInteractionOk = true;
       } else {
         await page.touchscreen.tap(195, 420);
-        await page.waitForTimeout(350);
+        await page.waitForTimeout(1200);
         report.tapInteractionOk = layoutMetrics.canvasOk || layoutMetrics.interactiveElements > 0;
       }
 
