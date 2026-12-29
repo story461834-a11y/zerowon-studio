@@ -66,7 +66,7 @@ export function rebuildArcadeSite({ dashboardUrl = '' } = {}) {
     })
     .join('\n');
 
-  const basePagesUrl = 'https://story461834-a11y.github.io/zerowon-studio';
+  const basePagesUrl = (process.env.ARCADE_BASE_URL || 'https://zerowon-arcade.cloud.run').replace(/\/+$/, '');
   const html = `<!DOCTYPE html>
 <html lang="ko">
 <head>

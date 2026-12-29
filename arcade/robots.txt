@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://story461834-a11y.github.io/zerowon-studio/sitemap.xml
+Sitemap: https://zerowon-arcade.cloud.run/sitemap.xml

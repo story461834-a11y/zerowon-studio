@@ -62,6 +62,7 @@ jobs:
           GH_MODELS_TOKEN: ${{ secrets.GH_MODELS_TOKEN || secrets.GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           STUDIO_API_URL: ${{ secrets.STUDIO_API_URL }}
+          ARCADE_BASE_URL: https://zerowon-arcade.cloud.run
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
@@ -73,6 +74,8 @@ jobs:
         run: node engine/run-cycle.mjs
 
       - name: Rebuild Static Arcade Index
+        env:
+          ARCADE_BASE_URL: https://zerowon-arcade.cloud.run
         run: node engine/arcade-builder.mjs
 
       - name: Commit Studio Output & State

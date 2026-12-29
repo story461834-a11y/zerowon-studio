@@ -26,7 +26,7 @@ const DRAFT_DIR = path.join(ROOT, '.studio-draft');
 const GITHUB_REPO = (process.env.GITHUB_REPOSITORY || 'story461834-a11y/zerowon-studio').trim();
 const [REPO_OWNER, REPO_NAME] = GITHUB_REPO.split('/');
 const ARCADE_BASE_URL = (
-  process.env.ARCADE_BASE_URL || `https://${REPO_OWNER}.github.io/${REPO_NAME}`
+  process.env.ARCADE_BASE_URL || 'https://zerowon-arcade.cloud.run'
 ).replace(/\/$/, '');
 const STEPS_PER_RUN = Math.max(1, Math.min(8, Number(process.env.STEPS_PER_RUN || 2)));
 

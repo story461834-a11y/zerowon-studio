@@ -1,12 +1,14 @@
 import fs from 'node:fs';
 
-const PUBLIC_ARCADE_PREFIX = 'https://story461834-a11y.github.io/zerowon-studio';
-const PRIVATE_HQ_PATTERNS = [
-  /https?:\/\/[a-z0-9-]+\.cloud\.run(?:\/[^\s]*)?/gi,
-  /https?:\/\/[a-z0-9-]+\.(?:[a-z0-9-]+\.)?run\.app(?:\/[^\s]*)?/gi,
-  /\b[a-z0-9-]+\.cloud\.run\b/gi,
-  /\b[a-z0-9-]+\.(?:[a-z0-9-]+\.)?run\.app\b/gi,
-];
+const PUBLIC_ARCADE_PREFIX = (process.env.ARCADE_BASE_URL || 'https://zerowon-arcade.cloud.run').replace(/\/+$/, '');
+const PUBLIC_ARCADE_HOST = (() => {
+  try {
+    return new URL(PUBLIC_ARCADE_PREFIX).host.toLowerCase();
+  } catch {
+    return 'zerowon-arcade.cloud.run';
+  }
+})();
+const PRIVATE_CLOUD_RUN_RE = /https?:\/\/([a-z0-9-]+\.(?:cloud\.run|(?:[a-z0-9-]+\.)?run\.app))(?:\/[^\s]*)?|\b([a-z0-9-]+\.(?:cloud\.run|(?:[a-z0-9-]+\.)?run\.app))\b/gi;
 
 function stripPrivateUrls(text) {
   let out = String(text ?? '');
@@ -15,14 +17,18 @@ function stripPrivateUrls(text) {
     out = out.split(dynamicApiUrl).join(PUBLIC_ARCADE_PREFIX);
     try {
       const host = new URL(dynamicApiUrl).host;
-      if (host) out = out.split(host).join('');
+      if (host && host.toLowerCase() !== PUBLIC_ARCADE_HOST) {
+        out = out.split(host).join('');
+      }
     } catch {
       // ignore invalid URL
     }
   }
-  for (const re of PRIVATE_HQ_PATTERNS) {
-    out = out.replace(re, PUBLIC_ARCADE_PREFIX);
-  }
+  out = out.replace(PRIVATE_CLOUD_RUN_RE, (match, h1, h2) => {
+    const host = String(h1 || h2 || '').toLowerCase();
+    if (host === PUBLIC_ARCADE_HOST) return match;
+    return PUBLIC_ARCADE_PREFIX;
+  });
   return out.trim();
 }
 
