@@ -2,40 +2,18 @@
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
   "status": "running",
-  "currentStage": "QA_TESTING",
+  "currentStage": "IDLE_READY",
   "lastDepartment": "utility",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "까칠한 QA 테라",
+  "activeAgent": "마케터 유나",
   "llmProviderActive": "groq:openai/gpt-oss-120b",
   "cycleCount": 5,
-  "shippedCount": 3,
+  "shippedCount": 4,
   "droppedCount": 1,
   "totalRejections": 8,
-  "lastShippedSlug": "spectrum-swipe-60",
-  "lastShippedTitle": "스펙트럼 스와이프",
-  "activeDraft": {
-    "slug": "touch-rhythm-sketch-01",
-    "title": "터치 리듬 스케치",
-    "tagline": "엄지 하나로 그린 선이 리듬이 되고, 색과 파동이 어우러지는 1분 체험",
-    "concept": "사용자는 화면을 한 손 엄지로 드래그해 연속 선을 그린다. 선의 속도는 음높이로, 곡률은 필터 컷오프와 볼륨으로 매핑해 즉시 사운드가 합성된다. 터치 해제 시 선이 애니메이션으로 흘러가며 녹음된 멜로디가 재생되고, 60초 이내에 자동 종료돼 짧고 강렬한 창작 체험을 제공한다.",
-    "touchControls": "한 손 엄지 드래그로 선 그리기, 터치 릴리즈 시 자동 사운드 재생, 화면 탭 시 현재 세션 리셋",
-    "visualStyle": "다크 배경에 네온 파스텔 색상으로 SVG 라인 표시, 터치 시 파티클·파동 이펙트가 퍼지고, 재생 시 라인에 흐르는 빛 애니메이션 적용",
-    "soundPlan": "WebAudio API Oscillator와 FM synthesis로 기본 톤 생성, 선 속도→피치, 곡률→필터 컷오프, Noise로 텍스처 추가, 리버브·딜레이로 공간감 부여",
-    "pmNote": "지훈: 프로토타입을 빠르게 만들고 1분 안에 완전 체험 가능한 버전을 목표로 하자.",
-    "cdNote": "소라: 터치와 사운드 피드백을 즉각적으로 연결해 기존 그리기·음악 앱과 차별화하자.",
-    "department": "utility",
-    "status": "qa_testing",
-    "stageIndex": 3,
-    "attempt": 1,
-    "maxAttempts": 3,
-    "qaScore": 0,
-    "qaSummary": "1차 개발 진행 중",
-    "qaChecks": {},
-    "rejectionHistory": [],
-    "qaFeedback": "",
-    "createdAt": "2026-12-29T16:46:47.489Z",
-    "llmUsed": "groq:openai/gpt-oss-120b"
-  },
+  "lastShippedSlug": "touch-rhythm-sketch-01",
+  "lastShippedTitle": "터치 리듬 스케치",
+  "activeDraft": null,
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
@@ -48,11 +26,11 @@
     },
     "utility": {
       "name": "유틸·장난감 팀",
-      "shipped": 1,
+      "shipped": 2,
       "dropped": 1,
-      "avgQaScore": 76,
+      "avgQaScore": 80,
       "warnings": 1,
-      "streak": 0,
+      "streak": 1,
       "rankBadge": "경고 1회"
     }
   },
@@ -92,7 +70,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"터치 리듬 스케치\" 390×844 실구동 검수 대기",
+      "status": "\"터치 리듬 스케치\" 89점 출시 승인",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -102,13 +80,50 @@
       "name": "마케터 유나",
       "role": "그로스 마케터",
       "department": "utility",
-      "status": "\"스펙트럼 스와이프\" 아케이드 등재 및 브리핑 완료",
+      "status": "\"터치 리듬 스케치\" 아케이드 등재 및 브리핑 완료",
       "passRate": 95,
       "warnings": 0,
       "rank": "그로스 리드"
     }
   ],
   "projects": [
+    {
+      "slug": "touch-rhythm-sketch-01",
+      "title": "터치 리듬 스케치",
+      "tagline": "엄지 하나로 그린 선이 리듬이 되고, 색과 파동이 어우러지는 1분 체험",
+      "concept": "사용자는 화면을 한 손 엄지로 드래그해 연속 선을 그린다. 선의 속도는 음높이로, 곡률은 필터 컷오프와 볼륨으로 매핑해 즉시 사운드가 합성된다. 터치 해제 시 선이 애니메이션으로 흘러가며 녹음된 멜로디가 재생되고, 60초 이내에 자동 종료돼 짧고 강렬한 창작 체험을 제공한다.",
+      "touchControls": "한 손 엄지 드래그로 선 그리기, 터치 릴리즈 시 자동 사운드 재생, 화면 탭 시 현재 세션 리셋",
+      "visualStyle": "다크 배경에 네온 파스텔 색상으로 SVG 라인 표시, 터치 시 파티클·파동 이펙트가 퍼지고, 재생 시 라인에 흐르는 빛 애니메이션 적용",
+      "soundPlan": "WebAudio API Oscillator와 FM synthesis로 기본 톤 생성, 선 속도→피치, 곡률→필터 컷오프, Noise로 텍스처 추가, 리버브·딜레이로 공간감 부여",
+      "pmNote": "지훈: 프로토타입을 빠르게 만들고 1분 안에 완전 체험 가능한 버전을 목표로 하자.",
+      "cdNote": "소라: 터치와 사운드 피드백을 즉각적으로 연결해 기존 그리기·음악 앱과 차별화하자.",
+      "department": "utility",
+      "status": "shipped",
+      "stageIndex": 6,
+      "attempt": 1,
+      "maxAttempts": 3,
+      "qaScore": 89,
+      "qaSummary": "전반적으로 터치 입력·사운드·타이머 흐름이 원활히 동작하고 UI가 모바일에 최적화돼 있다. 시각적 피드백과 코드 구조도 깔끔하지만 약간의 개선 여지가 있다.",
+      "qaChecks": {
+        "mobileViewport": true,
+        "consoleErrors": 0,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": true
+      },
+      "rejectionHistory": [],
+      "qaFeedback": "",
+      "createdAt": "2026-12-29T16:46:47.489Z",
+      "llmUsed": "groq:openai/gpt-oss-120b",
+      "marketingCopy": "한 손가락으로 선을 그리면 색과 파동이 리듬을 타고 흘러갑니다. 1분 체험으로 짜릿한 시각·청각 퍼포먼스를 바로 느껴보세요. QA 89점·반려 0회, 바로 즐길 준비 완료!",
+      "liveUrl": "https://zerowon-arcade.cloud.run/apps/touch-rhythm-sketch-01/index.html",
+      "screenshotUrl": "https://zerowon-arcade.cloud.run/apps/touch-rhythm-sketch-01/screenshot.png",
+      "screenshotRel": "apps/touch-rhythm-sketch-01/screenshot.png",
+      "repoPath": "arcade/apps/touch-rhythm-sketch-01/index.html",
+      "postMortem": "",
+      "shippedAt": "2026-12-29T22:37:17.305Z",
+      "updatedAt": "2026-12-29T22:37:17.305Z"
+    },
     {
       "slug": "spectrum-swipe-60",
       "title": "스펙트럼 스와이프",
@@ -227,6 +242,6 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2026-12-29T16:46:53.351Z",
-  "updatedAt": "2026-12-29T16:46:53.351Z"
+  "lastHeartbeatAt": "2026-12-29T22:37:19.722Z",
+  "updatedAt": "2026-12-29T22:37:19.722Z"
 }
