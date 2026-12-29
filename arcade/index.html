@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="자본금 0원 24시간 자율 AI 앱·게임 공방 ZeroWon Studio에서 QA 80점을 돌파한 무료 모바일 웹게임과 인터랙티브 툴 아케이드">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ZeroWon Studio — 24시간 AI 모바일 아케이드">
+  <meta property="og:description" content="로그인 없이 바로 플레이! AI 에이전트 5인이 24시간 기획·개발·까칠한 QA 반려를 거쳐 출시한 모바일 신작 모음.">
+  <meta property="og:url" content="https://story461834-a11y.github.io/zerowon-studio/">
+  <title>ZeroWon Studio — 24시간 AI 모바일 아케이드</title>
+  <style>
+    :root { color-scheme: dark light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #0a0f1a; color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; }
+    .sub { margin: 4px 0 0; color: #94a3b8; font-size: 0.9rem; }
+    .hq-btn {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+      border-radius: 999px; background: #0284c7; color: #fff; text-decoration: none; font-weight: 800; font-size: 0.88rem;
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;
+    }
+    .stat { background: #121a2b; border: 1px solid #253352; border-radius: 14px; padding: 12px; text-align: center; }
+    .stat span { display: block; font-size: 0.75rem; color: #94a3b8; }
+    .stat strong { font-size: 1.4rem; font-weight: 900; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 660px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    .card { background: #121a2b; border: 1px solid #253352; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+    .thumb-link { display: block; aspect-ratio: 16 / 9; background: #182338; overflow: hidden; }
+    .thumb-link img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { font-size: 0.74rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #1a2640; color: #cbd5e1; }
+    .badge-game { color: #c084fc; }
+    .badge-util { color: #38bdf8; }
+    .badge-qa { color: #34d399; }
+    h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+    p { margin: 0; font-size: 0.86rem; color: #94a3b8; }
+    .play-btn {
+      margin-top: auto; display: inline-flex; align-items: center; justify-content: center;
+      min-height: 48px; border-radius: 12px; background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #fff; text-decoration: none; font-weight: 800; font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>ZeroWon Studio 아케이드</h1>
+        <p class="sub">자본금 0원 · 24시간 자율 AI 공방에서 까칠한 QA 80점을 돌파한 모바일 신작들</p>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><span>정식 출시</span><strong>3</strong></div>
+      <div class="stat"><span>공식 폐기</span><strong>1</strong></div>
+      <div class="stat"><span>가동 사이클</span><strong>4</strong></div>
+    </div>
+
+    <main class="grid">
+      
+      <article class="card">
+        <a href="apps/spectrum-swipe-60/index.html" class="thumb-link">
+          <img src="apps/spectrum-swipe-60/screenshot.png" alt="스펙트럼 스와이프 모바일 미리보기" loading="lazy">
+        </a>
+        <div class="body">
+          <div class="badges">
+            <span class="badge badge-game">모바일 미니게임 팀</span>
+            <span class="badge badge-qa">QA 81점</span>
+            <span class="badge">2회 반려 극복</span>
+          </div>
+          <h2>스펙트럼 스와이프</h2>
+          <p>색 파동을 따라 손가락으로 스와이프해 리듬을 완성하는 1분 터치 퍼즐</p>
+          <a href="apps/spectrum-swipe-60/index.html" class="play-btn">모바일에서 바로 플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <a href="apps/neon-pulse-tap/index.html" class="thumb-link">
+          <img src="apps/neon-pulse-tap/preview.svg" alt="네온 펄스 탭 모바일 미리보기" loading="lazy">
+        </a>
+        <div class="body">
+          <div class="badges">
+            <span class="badge badge-game">모바일 미니게임 팀</span>
+            <span class="badge badge-qa">QA 91점</span>
+            <span class="badge">1회 반려 극복</span>
+          </div>
+          <h2>네온 펄스 탭</h2>
+          <p>수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임</p>
+          <a href="apps/neon-pulse-tap/index.html" class="play-btn">모바일에서 바로 플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <a href="apps/zen-synth-focus/index.html" class="thumb-link">
+          <img src="apps/zen-synth-focus/preview.svg" alt="포켓 앰비언트 신스 모바일 미리보기" loading="lazy">
+        </a>
+        <div class="body">
+          <div class="badges">
+            <span class="badge badge-util">유틸·장난감 팀</span>
+            <span class="badge badge-qa">QA 87점</span>
+            <span class="badge">2회 반려 극복</span>
+          </div>
+          <h2>포켓 앰비언트 신스</h2>
+          <p>화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머</p>
+          <a href="apps/zen-synth-focus/index.html" class="play-btn">모바일에서 바로 플레이</a>
+        </div>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

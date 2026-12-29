@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+<meta charset="UTF-8">
+<title>스펙트럼 스와이프</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#111;color:#fff;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
+#canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+.overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:rgba(0,0,0,0.6);z-index:2}
+button{min-height:48px;padding:0 20px;margin:8px;font-size:1rem;background:#222;border:none;border-radius:8px;color:#fff}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;z-index:1;font-size:1rem}
+#score,#time{background:rgba(0,0,0,0.4);padding:4px 8px;border-radius:4px}
+#mute{position:absolute;bottom:8px;right:8px;min-height:48px;background:rgba(0,0,0,0.4);border:none;color:#fff}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="hud"><div id="score">점수:0</div><div id="time">시간:60</div></div>
+<div class="overlay" id="startScreen"><button id="startBtn">시작</button></div>
+<div class="overlay" id="endScreen" style="display:none"><div id="finalScore" style="margin-bottom:12px;font-size:1.2rem"></div><button id="restartBtn">다시 시작</button></div>
+<button id="mute">음소거</button>
+<script>
+(() => {
+    const canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const colors = ['#ff3','#3ff','#f3f','#3f0','#0ff'];
+    let width, height, center;
+    const resize = () => {
+        width = canvas.clientWidth = window.innerWidth;
+        height = canvas.clientHeight = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr,dpr);
+        center = {x:width/2,y:height/2};
+    };
+    resize(); window.addEventListener('resize',resize);
+    // Audio
+    let audioCtx, masterGain, mute = false;
+    const initAudio = () => {
+        if (audioCtx) return;
+        audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.connect(audioCtx.destination);
+        try{ mute = JSON.parse(localStorage.getItem('mute'))||false; }catch(e){}
+        masterGain.gain.value = mute?0:1;
+        document.getElementById('mute').textContent = mute?'음소거 해제':'음소거';
+    };
+    const playTone = (freq, dur=0.1) => {
+        const osc = audioCtx.createOscillator();
+        osc.type='sine'; osc.frequency.value=freq;
+        osc.connect(masterGain);
+        osc.start();
+        osc.stop(audioCtx.currentTime+dur);
+    };
+    // Game state
+    let waves=[], particles=[], score=0, timeLeft=60, gameRunning=false, lastSpawn=0, spawnInterval=1200;
+    const maxWaveSpeed=2.5;
+    const waveRadius=20;
+    const swipe = {active:false, path:[], color:'#fff'};
+    const startBtn=document.getElementById('startBtn'), restartBtn=document.getElementById('restartBtn');
+    const startScreen=document.getElementById('startScreen'), endScreen=document.getElementById('endScreen');
+    const scoreEl=document.getElementById('score'), timeEl=document.getElementById('time');
+    const muteBtn=document.getElementById('mute');
+    const resetGame=()=>{waves=[];particles=[];score=0;timeLeft=60;lastSpawn=0; swipe.active=false; swipe.path=[];};
+    const startGame=()=>{resetGame(); gameRunning=true; startScreen.style.display='none'; endScreen.style.display='none'; lastTime=performance.now(); requestAnimationFrame(loop);};
+    const endGame=()=>{gameRunning=false; document.getElementById('finalScore').textContent=`최종 점수: ${score}`; endScreen.style.display='flex';};
+    // Wave spawning
+    const spawnWave=()=>{let edge=Math.floor(Math.random()*4), x,y,dx,dy;
+        if(edge===0){x=0;y=Math.random()*height;dx=1;dy=0;}
+        else if(edge===1){x=width;y=Math.random()*height;dx=-1;dy=0;}
+        else if(edge===2){x=Math.random()*width;y=0;dx=0;dy=1;}
+        else{x=Math.random()*width;y=height;dx=0;dy=-1;}
+        const speed=maxWaveSpeed*(0.5+Math.random()*0.5);
+        waves.push({x,y,dx:dx*speed,dy:dy*speed,color:colors[Math.floor(Math.random()*colors.length)],life:0});
+    };
+    // Particle
+    const addParticle=(x,y,c)=>{particles.push({x,y,life:30,color:c});};
+    // Main loop
+    let lastTime=0;
+    const loop=ts=>{
+        const delta=ts-lastTime; lastTime=ts;
+        if(!gameRunning) return;
+        // timer
+        timeLeft-=delta/1000;
+        if(timeLeft<=0){timeLeft=0; endGame(); return;}
+        timeEl.textContent=`시간: ${Math.ceil(timeLeft)}`;
+        // spawn waves
+        if(ts-lastSpawn>spawnInterval){spawnWave(); lastSpawn=ts;}
+        // update waves
+        waves.forEach(w=>{w.x+=w.dx; w.y+=w.dy; w.life++;});
+        waves = waves.filter(w=>w.x>-50&&w.x<width+50&&w.y>-50&&w.y<height+50);
+        // update particles
+        particles.forEach(p=>{p.life--;});
+        particles = particles.filter(p=>p.life>0);
+        // draw
+        ctx.clearRect(0,0,width,height);
+        // waves
+        waves.forEach(w=>{
+            ctx.beginPath(); ctx.arc(w.x,w.y,waveRadius,0,2*Math.PI);
+            ctx.fillStyle=w.color; ctx.shadowColor=w.color; ctx.shadowBlur=12;
+            ctx.fill(); ctx.shadowBlur=0;
+        });
+        // swipe line
+        if(swipe.active && swipe.path.length>1){
+            ctx.strokeStyle=swipe.color; ctx.lineWidth=6; ctx.lineCap='round';
+            ctx.beginPath(); ctx.moveTo(...swipe.path[0]);
+            for(let i=1;i<swipe.path.length;i++) ctx.lineTo(...swipe.path[i]);
+            ctx.stroke();
+        }
+        // particles
+        particles.forEach(p=>{
+            ctx.globalAlpha=p.life/30;
+            ctx.fillStyle=p.color;
+            ctx.beginPath(); ctx.arc(p.x,p.y,4,0,2*Math.PI);
+            ctx.fill();
+            ctx.globalAlpha=1;
+        });
+        // collision detection
+        if(swipe.active){
+            const lastPt=swipe.path[swipe.path.length-1];
+            for(let i=waves.length-1;i>=0;i--){
+                const w=waves[i];
+                const dx=lastPt[0]-w.x, dy=lastPt[1]-w.y;
+                const dist=Math.hypot(dx,dy);
+                if(dist<waveRadius+12){
+                    // color match chance 60%
+                    const match=Math.random()<0.6;
+                    const pts=match?10:5;
+                    score+=pts;
+                    scoreEl.textContent=`점수:${score}`;
+                    addParticle(w.x,w.y,w.color);
+                    playTone(match?800:400);
+                    // chain spawn
+                    for(let c=0;c<2;c++) spawnWave();
+                    waves.splice(i,1);
+                }
+            }
+        }
+        requestAnimationFrame(loop);
+    };
+    // Pointer handling
+    const onPointerDown=e=>{
+        initAudio(); if(audioCtx.state==='suspended') audioCtx.resume();
+        const rect=canvas.getBoundingClientRect();
+        const x=e.clientX-rect.left, y=e.clientY-rect.top;
+        const d=Math.hypot(x-center.x,y-center.y);
+        if(d<50 && !swipe.active){
+            swipe.active=true; swipe.path=[[x,y]];
+            swipe.color=colors[Math.floor(Math.random()*colors.length)];
+            playTone(300);
+        }
+    };
+    const onPointerMove=e=>{
+        if(!swipe.active) return;
+        const rect=canvas.getBoundingClientRect();
+        const x=e.clientX-rect.left, y=e.clientY-rect.top;
+        swipe.path.push([x,y]);
+        if(swipe.path.length>30) swipe.path.shift();
+    };
+    const onPointerUp=e=>{
+        if(swipe.active){ swipe.active=false; swipe.path=[]; }
+    };
+    canvas.addEventListener('pointerdown',onPointerDown);
+    canvas.addEventListener('pointermove',onPointerMove);
+    canvas.addEventListener('pointerup',onPointerUp);
+    canvas.addEventListener('pointercancel',onPointerUp);
+    // UI
+    startBtn.addEventListener('click',startGame);
+    restartBtn.addEventListener('click',startGame);
+    muteBtn.addEventListener('click',()=>{
+        mute=!mute;
+        if(masterGain) masterGain.gain.value=mute?0:1;
+        muteBtn.textContent=mute?'음소거 해제':'음소거';
+        try{ localStorage.setItem('mute',JSON.stringify(mute)); }catch(e){}
+    });
+})();
+</script>
+
+<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
+<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+</body>
+</html>

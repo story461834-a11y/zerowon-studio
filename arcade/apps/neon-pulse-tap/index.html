@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+  <title>네온 펄스 탭 — ZeroWon Studio</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      background: #070b14; color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .wrap {
+      height: 100%; display: flex; flex-direction: column;
+      max-width: 460px; margin: 0 auto; padding: 14px;
+    }
+    .hud {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 10px;
+    }
+    .box {
+      background: #111827; border: 1px solid #24324c; border-radius: 14px;
+      padding: 8px 10px; text-align: center;
+    }
+    .box span { display: block; font-size: 11px; color: #94a3b8; font-weight: 700; }
+    .box strong { font-size: 20px; font-weight: 900; }
+    .stage {
+      position: relative; flex: 1; border-radius: 22px; overflow: hidden;
+      background: radial-gradient(circle at center, #131c33 0%, #070b14 75%);
+      border: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      background: rgba(7, 11, 20, 0.78); backdrop-filter: blur(6px);
+      text-align: center; padding: 24px;
+    }
+    .overlay[hidden] { display: none; }
+    .overlay h1 { margin: 0; font-size: 28px; letter-spacing: -0.03em; color: #38bdf8; }
+    .overlay p { margin: 0; font-size: 14px; color: #cbd5e1; line-height: 1.5; max-width: 280px; }
+    .btn {
+      min-height: 52px; padding: 12px 28px; border-radius: 999px; border: 0;
+      background: linear-gradient(135deg, #06b6d4, #8b5cf6); color: #fff;
+      font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+    }
+    .controls {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; gap: 8px;
+    }
+    .chip-btn {
+      min-height: 44px; padding: 8px 14px; border-radius: 12px;
+      border: 1px solid #263554; background: #0f172a; color: #e2e8f0;
+      font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .feedback {
+      position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+      font-size: 22px; font-weight: 900; pointer-events: none;
+      text-shadow: 0 0 16px currentColor; transition: opacity 0.25s;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hud">
+      <div class="box"><span>점수</span><strong id="score">0</strong></div>
+      <div class="box"><span>콤보</span><strong id="combo">0x</strong></div>
+      <div class="box"><span>라이프</span><strong id="lives">❤️❤️❤️</strong></div>
+    </div>
+
+    <div class="stage" id="stage" role="application" aria-label="네온 펄스 탭 게임 화면">
+      <canvas id="canvas"></canvas>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+
+      <div class="overlay" id="overlay">
+        <h1 id="ov-title">네온 펄스 탭</h1>
+        <p id="ov-desc">수축하는 네온 링이 골든 링과 겹치는 순간 화면 어디든 탭하세요! 퍼펙트 콤보가 쌓일수록 피버 속도가 빨라집니다.</p>
+        <button type="button" class="btn" id="start-btn">터치해서 시작</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <span style="font-size:12px;color:#94a3b8">최고 기록: <strong id="best" style="color:#38bdf8">0</strong></span>
+      <button type="button" class="chip-btn" id="sound-btn" aria-pressed="true">사운드 켜짐</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('stage');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ov-title');
+    const ovDesc = document.getElementById('ov-desc');
+    const startBtn = document.getElementById('start-btn');
+    const soundBtn = document.getElementById('sound-btn');
+    const scoreEl = document.getElementById('score');
+    const comboEl = document.getElementById('combo');
+    const livesEl = document.getElementById('lives');
+    const bestEl = document.getElementById('best');
+    const feedbackEl = document.getElementById('feedback');
+
+    let audioCtx = null;
+    let soundOn = true;
+    let running = false;
+    let score = 0;
+    let combo = 0;
+    let lives = 3;
+    let best = 0;
+    try { best = Number(localStorage.getItem('zw_neon_best') || 0); } catch {}
+    bestEl.textContent = String(best);
+
+    let ringRadius = 160;
+    let maxRadius = 170;
+    let targetRadius = 68;
+    let speed = 130;
+    let particles = [];
+    let lastTime = 0;
+    let fbTimer = null;
+
+    function playTone(freq, dur = 0.12, type = 'triangle') {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const minSide = Math.min(rect.width, rect.height);
+      maxRadius = minSide * 0.44;
+      targetRadius = minSide * 0.2;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function showFeedback(text, color) {
+      feedbackEl.textContent = text;
+      feedbackEl.style.color = color;
+      feedbackEl.style.opacity = '1';
+      clearTimeout(fbTimer);
+      fbTimer = setTimeout(() => { feedbackEl.style.opacity = '0'; }, 420);
+    }
+
+    function spawnBurst(color, count) {
+      const rect = stage.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const spd = 70 + Math.random() * 160;
+        particles.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color });
+      }
+    }
+
+    function resetRing() {
+      ringRadius = maxRadius;
+      speed = Math.min(340, 125 + combo * 11 + Math.floor(score / 80) * 6);
+    }
+
+    function updateHud() {
+      scoreEl.textContent = String(score);
+      comboEl.textContent = `${combo}x`;
+      livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      if (score > best) {
+        best = score;
+        bestEl.textContent = String(best);
+        try { localStorage.setItem('zw_neon_best', String(best)); } catch {}
+      }
+    }
+
+    function endGame() {
+      running = false;
+      playTone(140, 0.3, 'sawtooth');
+      ovTitle.textContent = `게임 오버 · ${score}점`;
+      ovDesc.textContent = `최고 기록 ${best}점! 리듬에 맞춰 한 번 더 도전해 보세요.`;
+      startBtn.textContent = '다시 도전';
+      overlay.hidden = false;
+    }
+
+    function handleTap() {
+      if (!running) return;
+      const diff = Math.abs(ringRadius - targetRadius);
+      if (diff <= 13) {
+        combo += 1;
+        const pts = 25 + combo * 5;
+        score += pts;
+        playTone(520 + Math.min(combo * 35, 420), 0.14, 'sine');
+        showFeedback(`PERFECT +${pts}`, '#34d399');
+        spawnBurst('#34d399', 18);
+      } else if (diff <= 28) {
+        combo += 1;
+        const pts = 12 + combo * 2;
+        score += pts;
+        playTone(400 + Math.min(combo * 20, 260), 0.11, 'triangle');
+        showFeedback(`GOOD +${pts}`, '#38bdf8');
+        spawnBurst('#38bdf8', 10);
+      } else {
+        combo = 0;
+        lives -= 1;
+        playTone(180, 0.18, 'sawtooth');
+        showFeedback('MISS!', '#f87171');
+        spawnBurst('#f87171', 12);
+      }
+      updateHud();
+      if (lives <= 0) {
+        endGame();
+      } else {
+        resetRing();
+      }
+    }
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target === startBtn || !running) return;
+      handleTap();
+    });
+
+    startBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      score = 0;
+      combo = 0;
+      lives = 3;
+      particles = [];
+      updateHud();
+      resetRing();
+      overlay.hidden = true;
+      running = true;
+      playTone(440, 0.1, 'sine');
+      lastTime = performance.now();
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundBtn.setAttribute('aria-pressed', String(soundOn));
+      soundBtn.textContent = soundOn ? '사운드 켜짐' : '사운드 꺼짐';
+    });
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+      const rect = stage.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      // Subtle center core
+      const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, targetRadius * 1.35);
+      glow.addColorStop(0, combo >= 5 ? 'rgba(168,85,247,0.35)' : 'rgba(56,189,248,0.22)');
+      glow.addColorStop(1, 'rgba(7,11,20,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, targetRadius * 1.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Golden target zone
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.arc(cx, cy, targetRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, targetRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (running) {
+        ringRadius -= speed * dt;
+        if (ringRadius < 14) {
+          combo = 0;
+          lives -= 1;
+          playTone(170, 0.18, 'sawtooth');
+          showFeedback('TOO LATE!', '#f87171');
+          updateHud();
+          if (lives <= 0) endGame();
+          else resetRing();
+        }
+      }
+
+      // Shrinking neon ring
+      ctx.strokeStyle = combo >= 5 ? '#c084fc' : '#22d3ee';
+      ctx.lineWidth = 7;
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(8, ringRadius), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Particles
+      particles = particles.filter((p) => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 2.2;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+  <a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
+  <script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+</body>
+</html>

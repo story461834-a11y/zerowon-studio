@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://story461834-a11y.github.io/zerowon-studio/sitemap.xml

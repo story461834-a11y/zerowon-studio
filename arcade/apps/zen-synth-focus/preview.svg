@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#090e1a"/>
+  <path d="M0 180 Q80 120 160 180 T320 180 T480 180 T640 180" fill="none" stroke="#34d399" stroke-width="6" opacity="0.8"/>
+  <path d="M0 190 Q80 250 160 190 T320 190 T480 190 T640 190" fill="none" stroke="#38bdf8" stroke-width="5" opacity="0.7"/>
+  <circle cx="320" cy="180" r="18" fill="#c084fc"/>
+  <text x="320" y="96" fill="#f8fafc" font-family="sans-serif" font-size="26" font-weight="800" text-anchor="middle">POCKET AMBIENT SYNTH</text>
+  <text x="320" y="295" fill="#34d399" font-family="sans-serif" font-size="15" font-weight="700" text-anchor="middle">QA 87 · 터치 웨이브 집중 신시사이저</text>
+</svg>

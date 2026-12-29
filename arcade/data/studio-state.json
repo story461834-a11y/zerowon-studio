@@ -1,0 +1,210 @@
+{
+  "studioName": "ZeroWon Studio",
+  "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
+  "status": "running",
+  "currentStage": "IDLE_READY",
+  "lastDepartment": "game",
+  "nextDepartmentOverride": "auto",
+  "activeAgent": "마케터 유나",
+  "llmProviderActive": "groq:openai/gpt-oss-120b",
+  "cycleCount": 4,
+  "shippedCount": 3,
+  "droppedCount": 1,
+  "totalRejections": 8,
+  "lastShippedSlug": "spectrum-swipe-60",
+  "lastShippedTitle": "스펙트럼 스와이프",
+  "activeDraft": null,
+  "departments": {
+    "game": {
+      "name": "모바일 미니게임 팀",
+      "shipped": 2,
+      "dropped": 0,
+      "avgQaScore": 86,
+      "warnings": 0,
+      "streak": 2,
+      "rankBadge": "선두 질주"
+    },
+    "utility": {
+      "name": "유틸·장난감 팀",
+      "shipped": 1,
+      "dropped": 1,
+      "avgQaScore": 76,
+      "warnings": 1,
+      "streak": 0,
+      "rankBadge": "경고 1회"
+    }
+  },
+  "agents": [
+    {
+      "id": "pm-jihoon",
+      "name": "PM 지훈",
+      "role": "총괄 PM",
+      "department": "hq",
+      "status": "\"스펙트럼 스와이프\" 기획 승인 및 배정 완료",
+      "passRate": 92,
+      "warnings": 0,
+      "rank": "수석 PM"
+    },
+    {
+      "id": "cd-sora",
+      "name": "CD 소라",
+      "role": "크리에이티브 디렉터",
+      "department": "hq",
+      "status": "Anti-Slop 통과 컨셉 확정 (스펙트럼 스와이프)",
+      "passRate": 88,
+      "warnings": 0,
+      "rank": "선임 디렉터"
+    },
+    {
+      "id": "dev-minsu",
+      "name": "리드개발 민수",
+      "role": "풀스택·게임 개발자",
+      "department": "game",
+      "status": "\"스펙트럼 스와이프\" 3차 빌드 제출 완료",
+      "passRate": 67,
+      "warnings": 1,
+      "rank": "리드 개발자"
+    },
+    {
+      "id": "qa-tera",
+      "name": "까칠한 QA 테라",
+      "role": "품질보증·레드팀",
+      "department": "hq",
+      "status": "\"스펙트럼 스와이프\" 81점 출시 승인",
+      "passRate": 100,
+      "warnings": 0,
+      "rank": "수석 감사관"
+    },
+    {
+      "id": "mkt-yuna",
+      "name": "마케터 유나",
+      "role": "그로스 마케터",
+      "department": "utility",
+      "status": "\"스펙트럼 스와이프\" 아케이드 등재 및 브리핑 완료",
+      "passRate": 95,
+      "warnings": 0,
+      "rank": "그로스 리드"
+    }
+  ],
+  "projects": [
+    {
+      "slug": "spectrum-swipe-60",
+      "title": "스펙트럼 스와이프",
+      "tagline": "색 파동을 따라 손가락으로 스와이프해 리듬을 완성하는 1분 터치 퍼즐",
+      "concept": "화면 가장자리에서 무작위 색 파동이 발사되고, 플레이어는 중앙에서 시작해 파동을 따라 엄지 스와이프로 연결한다. 스와이프 길이와 타이밍에 따라 파동이 연쇄 반응을 일으켜 점수를 올리고, 60초 안에 가능한 한 많은 연쇄를 달성한다. 색 매칭과 리듬 감각이 핵심 차별점이다.",
+      "touchControls": "엄지로 화면 중앙에서 터치 후 원하는 방향으로 스와이프, 스와이프 길이에 따라 파동 길이 조절, 스와이프 유지 시 드래그 연속 입력 가능",
+      "visualStyle": "다크 배경에 네온 컬러 파동 라인, SVG 애니메이션으로 파동 흐름과 터치 시 파장 확대, 입자와 빛 번짐 효과로 피드백 제공",
+      "soundPlan": "WebAudio API 기반 신시사이저 파형으로 스와이프마다 톤 상승, 파동 충돌 시 FM 신디 사운드, 배경은 저음 베이스와 레트로 드럼 루프가 리듬을 잡는다",
+      "pmNote": "지훈: 1분 안에 손맛을 살린 새로운 리듬 퍼즐을 빠르게 구현해보자.",
+      "cdNote": "소라: 기존 리듬 게임과 차별화된 색 파동 스와이프 메카닉으로 안티 슬롭을 확실히 지키겠다.",
+      "department": "game",
+      "status": "shipped",
+      "stageIndex": 6,
+      "attempt": 3,
+      "maxAttempts": 3,
+      "qaScore": 81,
+      "qaSummary": "전반적으로 동작은 정상이며 UI·그래픽도 깔끔하지만, 중앙에서 스와이프를 시작하도록 강제하는 점이 한 손 조작에 불편함을 초래한다. 기타 작은 버그는 없으며, 전반적인 완성도가 높다.",
+      "qaChecks": {
+        "mobileViewport": true,
+        "consoleErrors": 0,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": true
+      },
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 45,
+          "critique": "즉시 수정: 1) onPointerUp에서 스와이프 경로와 파동 충돌 판정 로직 구현. 2) 색상 일치 시 점수 증가 및 파티클 폭발 연동. 3) 60초 타이머 종료 시 게임 오버 처리. 4) 현재는 버튼 누르기만 하면 끝나는 빈 게임이다. 기능 구현 없이 출시 불가.",
+          "reviewer": "까칠한 QA 테라",
+          "at": "2026-12-29T11:06:39.215Z"
+        },
+        {
+          "attempt": 2,
+          "score": 65,
+          "critique": "1. gameLoop, startGame, timer 로직이 소스코드에 없다. 즉시 구현하라. 2. pointerPath.color가 배열에 저장되는 방식은 버그다. 3. 색상 매칭 확률이 1/5로 너무 낮아 플레이가 불가능하다. 4. 60초 타이머가 작동하지 않는다. 5. 고쳐서 재제출하라.",
+          "reviewer": "까칠한 QA 테라",
+          "at": "2026-12-29T11:06:50.613Z"
+        }
+      ],
+      "qaFeedback": "핵심 로직이 소스코드에서 유실된 반쪽짜리 게임이다. 시작 버튼만 있고 실제 게임 루프와 타이머가 없으며, 색상 매칭 로직도 허구다. 출시 불가.\n수정 명령: 1. gameLoop, startGame, timer 로직이 소스코드에 없다. 즉시 구현하라. 2. pointerPath.color가 배열에 저장되는 방식은 버그다. 3. 색상 매칭 확률이 1/5로 너무 낮아 플레이가 불가능하다. 4. 60초 타이머가 작동하지 않는다. 5. 고쳐서 재제출하라.",
+      "createdAt": "2026-12-29T11:06:29.041Z",
+      "llmUsed": "groq:openai/gpt-oss-120b",
+      "marketingCopy": "손가락을 휘둘러 색 파동을 맞추면 리듬이 살아나요. 60초 안에 최대 점수를 노리며 파티클 폭발까지 즐겨보세요. 지금 바로 다운로드하고 스와이프의 매력에 빠져보세요!",
+      "liveUrl": "https://story461834-a11y.github.io/zerowon-studio/apps/spectrum-swipe-60/index.html",
+      "screenshotUrl": "https://story461834-a11y.github.io/zerowon-studio/apps/spectrum-swipe-60/screenshot.png",
+      "screenshotRel": "apps/spectrum-swipe-60/screenshot.png",
+      "repoPath": "arcade/apps/spectrum-swipe-60/index.html",
+      "postMortem": "",
+      "shippedAt": "2026-12-29T11:13:11.086Z",
+      "updatedAt": "2026-12-29T11:13:11.086Z"
+    },
+    {
+      "slug": "neon-pulse-tap",
+      "title": "네온 펄스 탭",
+      "tagline": "수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임",
+      "department": "game",
+      "status": "shipped",
+      "qaScore": 91,
+      "attempt": 2,
+      "screenshotRel": "apps/neon-pulse-tap/preview.svg",
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 72,
+          "critique": "상단 점수판 오터치 개선 및 전체 화면 탭 판정 전환 요구"
+        }
+      ]
+    },
+    {
+      "slug": "zen-synth-focus",
+      "title": "포켓 앰비언트 신스",
+      "tagline": "화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머",
+      "department": "utility",
+      "status": "shipped",
+      "qaScore": 87,
+      "attempt": 3,
+      "screenshotRel": "apps/zen-synth-focus/preview.svg",
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 68,
+          "critique": "단순 타이머 탈피 요구"
+        },
+        {
+          "attempt": 2,
+          "score": 77,
+          "critique": "첫 터치 AudioContext.resume() 보강 요구"
+        }
+      ]
+    },
+    {
+      "slug": "gravity-todo-drop",
+      "title": "중력 투두리스트",
+      "tagline": "3회 연속 반려로 공식 폐기된 투두리스트 시도작",
+      "department": "utility",
+      "status": "dropped",
+      "qaScore": 64,
+      "attempt": 3,
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 52,
+          "critique": "Anti-Slop 위반"
+        },
+        {
+          "attempt": 2,
+          "score": 61,
+          "critique": "모바일 390px 카드 겹침"
+        },
+        {
+          "attempt": 3,
+          "score": 64,
+          "critique": "NaN 좌표 콘솔 에러 — 3진 아웃 폐기"
+        }
+      ]
+    }
+  ],
+  "lastHeartbeatAt": "2026-12-29T11:13:11.088Z",
+  "updatedAt": "2026-12-29T11:13:11.088Z"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "zerowon-studio",
+  "version": "1.0.0",
+  "description": "ZeroWon Studio — 24/7 zero-budget autonomous AI mobile micro-app & game studio",
+  "type": "module",
+  "scripts": {
+    "engine:cycle": "node engine/run-cycle.mjs",
+    "engine:rebuild-arcade": "node engine/arcade-builder.mjs",
+    "check": "node --check engine/run-cycle.mjs && node --check engine/llm-router.mjs && node --check engine/agents.mjs && node --check engine/qa-runner.mjs && node --check engine/arcade-builder.mjs && node --check engine/telegram.mjs && node --check engine/promoter.mjs && node --check engine/sync-client.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

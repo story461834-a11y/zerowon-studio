@@ -1,0 +1,108 @@
+name: ZeroWon Studio 24/7 Autonomous Loop
+
+on:
+  schedule:
+    # Runs every 20 minutes around the clock (free on public GitHub repos)
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: 'Number of pipeline stages to advance in this run (1-6; 2=normal relay, 6=full project)'
+        required: false
+        default: '3'
+
+# Zero permissions by default — least privilege granted per job only
+permissions: {}
+
+concurrency:
+  group: zerowon-studio-loop
+  cancel-in-progress: false
+
+jobs:
+  studio-cycle:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      models: read
+    steps:
+      - name: Checkout ZeroWon Studio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-ubuntu24-latest
+
+      - name: Install Playwright (Isolated) for Mobile 390x844 QA
+        run: |
+          mkdir -p /tmp/pw
+          npm install --prefix /tmp/pw playwright@latest
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
+          else
+            /tmp/pw/node_modules/.bin/playwright install-deps chromium
+          fi
+
+      - name: Run ZeroWon Studio Autonomous Relay
+        env:
+          PLAYWRIGHT_MODULE_PATH: /tmp/pw/node_modules/playwright/index.mjs
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GH_MODELS_TOKEN: ${{ secrets.GH_MODELS_TOKEN || secrets.GITHUB_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          STUDIO_API_URL: ${{ secrets.STUDIO_API_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          MASTODON_INSTANCE_URL: ${{ secrets.MASTODON_INSTANCE_URL }}
+          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          STEPS_PER_RUN: ${{ inputs.steps || '2' }}
+        run: node engine/run-cycle.mjs
+
+      - name: Rebuild Static Arcade Index
+        run: node engine/arcade-builder.mjs
+
+      - name: Commit Studio Output & State
+        run: |
+          git config user.name "ZeroWon Studio Bot"
+          git config user.email "bot@zerowon.studio"
+          git add -A arcade/
+          git add -A .studio-draft/ 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(studio): autonomous relay update [skip ci]"
+            git push
+          else
+            echo "No arcade/state changes to commit."
+          fi
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: arcade
+
+  deploy-arcade:
+    needs: studio-cycle
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy ZeroWon Arcade to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
