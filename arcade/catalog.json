@@ -1,17 +1,17 @@
 {
   "studioName": "ZeroWon Studio",
-  "updatedAt": "2026-12-30T18:00:52.752Z",
+  "updatedAt": "2026-12-30T23:47:34.695Z",
   "shippedCount": 4,
-  "droppedCount": 1,
+  "droppedCount": 2,
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
       "shipped": 2,
-      "dropped": 0,
-      "avgQaScore": 86,
-      "warnings": 0,
-      "streak": 2,
-      "rankBadge": "선두 질주"
+      "dropped": 1,
+      "avgQaScore": 57,
+      "warnings": 1,
+      "streak": 0,
+      "rankBadge": "경고 1회"
     },
     "utility": {
       "name": "유틸·장난감 팀",
@@ -20,7 +20,7 @@
       "avgQaScore": 80,
       "warnings": 1,
       "streak": 1,
-      "rankBadge": "경고 1회"
+      "rankBadge": "선두 질주"
     }
   },
   "projects": [

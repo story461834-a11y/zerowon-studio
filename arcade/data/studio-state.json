@@ -2,70 +2,27 @@
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
   "status": "running",
-  "currentStage": "QA_TESTING",
+  "currentStage": "IDLE_READY",
   "lastDepartment": "game",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "까칠한 QA 테라",
-  "llmProviderActive": "groq:openai/gpt-oss-120b",
+  "activeAgent": "PM 지훈",
+  "llmProviderActive": "탐색 중",
   "cycleCount": 6,
   "shippedCount": 4,
-  "droppedCount": 1,
-  "totalRejections": 10,
+  "droppedCount": 2,
+  "totalRejections": 11,
   "lastShippedSlug": "touch-rhythm-sketch-01",
   "lastShippedTitle": "터치 리듬 스케치",
-  "activeDraft": {
-    "slug": "flash-line-01",
-    "title": "섬광 라인",
-    "tagline": "손가락으로 선을 그려 빛을 전파, 움직이는 목표를 순간 포착하는 1분 터치 게임",
-    "concept": "플레이어는 화면을 한 번 드래그해 선을 그리고 손을 떼면 빛이 그 선을 따라 일정 속도로 전파된다. 전파가 이동 중인 목표 아이콘과 닿으면 점수를 획득하고, 60초 안에 최대 3번까지 선을 재그릴 수 있다. 목표는 랜덤하게 움직이며, 전파 경로와 타이밍을 조절해 효율적인 포착이 핵심이다.",
-    "touchControls": "엄지 한 손 드래그로 선 그리기, 드래그 해제 시 자동 전파, 전파 중 탭으로 현재 목표 재배치 가능",
-    "visualStyle": "다크 배경에 네온 블루·핑크·옐로우 색조, SVG 베지어 선 애니메이션, 전파와 충돌 시 파티클 발산 효과",
-    "soundPlan": "WebAudio API로 사인파 기반 빔 사운드, 목표 포착 시 짧은 챔버 리버브 효과, 배경에 부드러운 저역대 앰비언트 루프",
-    "pmNote": "지훈: 1분 안에 손맛을 살린 라인 퍼즐, 바로 착수합시다.",
-    "cdNote": "소라: 키보드 없이 즉각적인 피드백을 주는 라인 전파로 Anti‑Slop을 확실히 지킵니다.",
-    "department": "game",
-    "status": "qa_testing",
-    "stageIndex": 3,
-    "attempt": 3,
-    "maxAttempts": 3,
-    "qaScore": 0,
-    "qaSummary": "[보안 최우선 0점 강제 반려] 금지된 보안 패턴 1건 적발.",
-    "qaChecks": {
-      "mobileViewport": false,
-      "consoleErrors": 0,
-      "interactiveCheck": false,
-      "touchFirst": false,
-      "antiSlop": false
-    },
-    "rejectionHistory": [
-      {
-        "attempt": 1,
-        "score": 0,
-        "critique": "[치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
-        "reviewer": "까칠한 QA 테라",
-        "at": "2026-12-30T10:33:53.396Z"
-      },
-      {
-        "attempt": 2,
-        "score": 0,
-        "critique": "[치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
-        "reviewer": "까칠한 QA 테라",
-        "at": "2026-12-30T18:00:46.179Z"
-      }
-    ],
-    "qaFeedback": "[보안 최우선 0점 강제 반려] 금지된 보안 패턴 1건 적발.\n수정 명령: [치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
-    "createdAt": "2026-12-30T03:00:23.694Z",
-    "llmUsed": "groq:openai/gpt-oss-120b"
-  },
+  "activeDraft": null,
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
       "shipped": 2,
-      "dropped": 0,
-      "avgQaScore": 86,
-      "warnings": 0,
-      "streak": 2,
-      "rankBadge": "선두 질주"
+      "dropped": 1,
+      "avgQaScore": 57,
+      "warnings": 1,
+      "streak": 0,
+      "rankBadge": "경고 1회"
     },
     "utility": {
       "name": "유틸·장난감 팀",
@@ -74,7 +31,7 @@
       "avgQaScore": 80,
       "warnings": 1,
       "streak": 1,
-      "rankBadge": "경고 1회"
+      "rankBadge": "선두 질주"
     }
   },
   "agents": [
@@ -103,9 +60,9 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"섬광 라인\" 3차 빌드 제출 완료",
+      "status": "\"섬광 라인\" 3진 아웃 폐기 (경고 +1)",
       "passRate": 67,
-      "warnings": 1,
+      "warnings": 2,
       "rank": "리드 개발자"
     },
     {
@@ -113,7 +70,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"섬광 라인\" 390×844 실구동 검수 대기",
+      "status": "\"섬광 라인\" 3회 반려로 공식 폐기 집행",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -130,6 +87,63 @@
     }
   ],
   "projects": [
+    {
+      "slug": "flash-line-01",
+      "title": "섬광 라인",
+      "tagline": "손가락으로 선을 그려 빛을 전파, 움직이는 목표를 순간 포착하는 1분 터치 게임",
+      "concept": "플레이어는 화면을 한 번 드래그해 선을 그리고 손을 떼면 빛이 그 선을 따라 일정 속도로 전파된다. 전파가 이동 중인 목표 아이콘과 닿으면 점수를 획득하고, 60초 안에 최대 3번까지 선을 재그릴 수 있다. 목표는 랜덤하게 움직이며, 전파 경로와 타이밍을 조절해 효율적인 포착이 핵심이다.",
+      "touchControls": "엄지 한 손 드래그로 선 그리기, 드래그 해제 시 자동 전파, 전파 중 탭으로 현재 목표 재배치 가능",
+      "visualStyle": "다크 배경에 네온 블루·핑크·옐로우 색조, SVG 베지어 선 애니메이션, 전파와 충돌 시 파티클 발산 효과",
+      "soundPlan": "WebAudio API로 사인파 기반 빔 사운드, 목표 포착 시 짧은 챔버 리버브 효과, 배경에 부드러운 저역대 앰비언트 루프",
+      "pmNote": "지훈: 1분 안에 손맛을 살린 라인 퍼즐, 바로 착수합시다.",
+      "cdNote": "소라: 키보드 없이 즉각적인 피드백을 주는 라인 전파로 Anti‑Slop을 확실히 지킵니다.",
+      "department": "game",
+      "status": "dropped",
+      "stageIndex": 4,
+      "attempt": 3,
+      "maxAttempts": 3,
+      "qaScore": 0,
+      "qaSummary": "[보안 최우선 0점 강제 반려] 금지된 보안 패턴 1건 적발.",
+      "qaChecks": {
+        "mobileViewport": false,
+        "consoleErrors": 0,
+        "interactiveCheck": false,
+        "touchFirst": false,
+        "antiSlop": false
+      },
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 0,
+          "critique": "[치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
+          "reviewer": "까칠한 QA 테라",
+          "at": "2026-12-30T10:33:53.396Z"
+        },
+        {
+          "attempt": 2,
+          "score": 0,
+          "critique": "[치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
+          "reviewer": "까칠한 QA 테라",
+          "at": "2026-12-30T18:00:46.179Z"
+        },
+        {
+          "attempt": 3,
+          "score": 0,
+          "critique": "[치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
+          "reviewer": "까칠한 QA 테라",
+          "at": "2026-12-30T23:47:32.124Z"
+        }
+      ],
+      "qaFeedback": "[보안 최우선 0점 강제 반려] 금지된 보안 패턴 1건 적발.\n수정 명령: [치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
+      "createdAt": "2026-12-30T03:00:23.694Z",
+      "llmUsed": "탐색 중",
+      "liveUrl": "",
+      "screenshotUrl": "",
+      "repoPath": "",
+      "postMortem": "섬광 라인 프로젝트는 외부 네트워크 접근을 완전 차단해야 하는 오프라인 단일 파일 정책을 무시하고 외부 URL, eval, iframe 등을 사용해 3차 QA에서 모두 치명적 보안 위반으로 반려되어 공식 폐기되었습니다.",
+      "shippedAt": "",
+      "updatedAt": "2026-12-30T23:47:33.489Z"
+    },
     {
       "slug": "touch-rhythm-sketch-01",
       "title": "터치 리듬 스케치",
@@ -285,6 +299,6 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2026-12-30T18:00:51.648Z",
-  "updatedAt": "2026-12-30T18:00:51.648Z"
+  "lastHeartbeatAt": "2026-12-30T23:47:33.491Z",
+  "updatedAt": "2026-12-30T23:47:33.491Z"
 }
