@@ -10,7 +10,7 @@
   "cycleCount": 6,
   "shippedCount": 4,
   "droppedCount": 1,
-  "totalRejections": 8,
+  "totalRejections": 9,
   "lastShippedSlug": "touch-rhythm-sketch-01",
   "lastShippedTitle": "터치 리듬 스케치",
   "activeDraft": {
@@ -26,13 +26,27 @@
     "department": "game",
     "status": "qa_testing",
     "stageIndex": 3,
-    "attempt": 1,
+    "attempt": 2,
     "maxAttempts": 3,
     "qaScore": 0,
-    "qaSummary": "1차 개발 진행 중",
-    "qaChecks": {},
-    "rejectionHistory": [],
-    "qaFeedback": "",
+    "qaSummary": "[보안 최우선 0점 강제 반려] 금지된 보안 패턴 1건 적발.",
+    "qaChecks": {
+      "mobileViewport": false,
+      "consoleErrors": 0,
+      "interactiveCheck": false,
+      "touchFirst": false,
+      "antiSlop": false
+    },
+    "rejectionHistory": [
+      {
+        "attempt": 1,
+        "score": 0,
+        "critique": "[치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
+        "reviewer": "까칠한 QA 테라",
+        "at": "2026-12-30T10:33:53.396Z"
+      }
+    ],
+    "qaFeedback": "[보안 최우선 0점 강제 반려] 금지된 보안 패턴 1건 적발.\n수정 명령: [치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
     "createdAt": "2026-12-30T03:00:23.694Z",
     "llmUsed": "groq:openai/gpt-oss-120b"
   },
@@ -82,7 +96,7 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"섬광 라인\" 1차 빌드 제출 완료",
+      "status": "\"섬광 라인\" 2차 빌드 제출 완료",
       "passRate": 67,
       "warnings": 1,
       "rank": "리드 개발자"
@@ -264,6 +278,6 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2026-12-30T03:00:29.335Z",
-  "updatedAt": "2026-12-30T03:00:29.335Z"
+  "lastHeartbeatAt": "2026-12-30T10:33:59.228Z",
+  "updatedAt": "2026-12-30T10:33:59.228Z"
 }
