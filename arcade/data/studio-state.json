@@ -10,7 +10,7 @@
   "cycleCount": 6,
   "shippedCount": 4,
   "droppedCount": 1,
-  "totalRejections": 9,
+  "totalRejections": 10,
   "lastShippedSlug": "touch-rhythm-sketch-01",
   "lastShippedTitle": "터치 리듬 스케치",
   "activeDraft": {
@@ -26,7 +26,7 @@
     "department": "game",
     "status": "qa_testing",
     "stageIndex": 3,
-    "attempt": 2,
+    "attempt": 3,
     "maxAttempts": 3,
     "qaScore": 0,
     "qaSummary": "[보안 최우선 0점 강제 반려] 금지된 보안 패턴 1건 적발.",
@@ -44,6 +44,13 @@
         "critique": "[치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
         "reviewer": "까칠한 QA 테라",
         "at": "2026-12-30T10:33:53.396Z"
+      },
+      {
+        "attempt": 2,
+        "score": 0,
+        "critique": "[치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
+        "reviewer": "까칠한 QA 테라",
+        "at": "2026-12-30T18:00:46.179Z"
       }
     ],
     "qaFeedback": "[보안 최우선 0점 강제 반려] 금지된 보안 패턴 1건 적발.\n수정 명령: [치명적 보안 위반] 외부 HTTP/HTTPS URL 포함 금지 (100% 오프라인 단일 파일 원칙) — 모든 외부 URL, 네트워크 API, eval, iframe, 쿠키/부모프레임 접근을 100% 제거하라.",
@@ -96,7 +103,7 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"섬광 라인\" 2차 빌드 제출 완료",
+      "status": "\"섬광 라인\" 3차 빌드 제출 완료",
       "passRate": 67,
       "warnings": 1,
       "rank": "리드 개발자"
@@ -278,6 +285,6 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2026-12-30T10:33:59.228Z",
-  "updatedAt": "2026-12-30T10:33:59.228Z"
+  "lastHeartbeatAt": "2026-12-30T18:00:51.648Z",
+  "updatedAt": "2026-12-30T18:00:51.648Z"
 }

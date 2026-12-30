@@ -5,308 +5,250 @@
 <title>섬광 라인</title>
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
 <style>
-html,body{
-    margin:0;padding:0;width:100%;height:100%;
-    overflow-x:hidden;overflow-y:hidden;
-    background:#111;
-    touch-action:none;
-    -webkit-tap-highlight-color:transparent;
-    font-family:sans-serif;
-    color:#fff;
-}
-#ui{
-    position:absolute;top:0;left:0;width:100%;height:100%;
-    display:flex;flex-direction:column;justify-content:space-between;
-    pointer-events:none;
-    padding:12px;box-sizing:border-box;
-}
-.topBar{
-    display:flex;justify-content:space-between;align-items:center;
-    pointer-events:auto;
-}
-.topBar button{
-    min-height:48px;min-width:48px;
-    background:#222;border:none;border-radius:8px;
-    color:#fff;padding:0 12px;font-size:16px;
-}
-#centerBtn{
-    flex:1;display:flex;justify-content:center;align-items:center;
-    pointer-events:auto;
-}
-#centerBtn button{
-    min-height:48px;
-    background:#0066ff;border:none;border-radius:8px;
-    color:#fff;padding:0 24px;font-size:20px;
-}
-#gameSvg{
-    position:absolute;top:0;left:0;width:100%;height:100%;
-    overflow:hidden;
-}
-.drawPath{
-    fill:none;stroke:#0ff;stroke-width:4;stroke-linecap:round;
-}
-.pulse{
-    fill:#ff0;stroke:none;
-}
-#target{
-    position:absolute;width:48px;height:48px;
-    background:#ff00ff;border-radius:50%;
-    box-shadow:0 0 12px #ff00ff;
-    pointer-events:none;
-}
-#particleCanvas{
-    position:absolute;top:0;left:0;width:100%;height:100%;
-    pointer-events:none;
-}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#111;touch-action:none;-webkit-tap-highlight-color:transparent;font-family:sans-serif;color:#fff}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:12px;box-sizing:border-box}
+.topBar{display:flex;justify-content:space-between;align-items:center;pointer-events:auto}
+.topBar button{min-height:48px;min-width:48px;background:#222;border:none;border-radius:8px;color:#fff;padding:0 12px;font-size:16px}
+#centerBtn{flex:1;display:flex;justify-content:center;align-items:center;pointer-events:auto}
+#centerBtn button{min-height:48px;background:#0066ff;border:none;border-radius:8px;color:#fff;padding:0 24px;font-size:20px}
+#gameSvg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden}
+.drawPath{fill:none;stroke:#0ff;stroke-width:4;stroke-linecap:round}
+.pulse{fill:#ff0;stroke:none}
+#target{position:absolute;width:48px;height:48px;background:#ff00ff;border-radius:50%;box-shadow:0 0 12px #ff00ff;pointer-events:none}
+#particleCanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="ui">
-    <div class="topBar">
-        <div id="score">점수: 0</div>
-        <div id="timer">시간: 60</div>
-        <button id="muteBtn">🔊</button>
-    </div>
-    <div id="centerBtn"><button id="startBtn">시작</button></div>
+  <div class="topBar">
+    <div id="score">점수: 0</div>
+    <div id="timer">시간: 60</div>
+    <button id="muteBtn">🔊</button>
+  </div>
+  <div id="centerBtn"><button id="startBtn">시작</button></div>
 </div>
 <svg id="gameSvg"></svg>
 <div id="target"></div>
 <canvas id="particleCanvas"></canvas>
-
 <script>
 (() => {
-    // ---------- 기본 변수 ----------
-    const ui = document.getElementById('ui');
-    const startBtn = document.getElementById('startBtn');
-    const muteBtn = document.getElementById('muteBtn');
-    const scoreEl = document.getElementById('score');
-    const timerEl = document.getElementById('timer');
-    const svg = document.getElementById('gameSvg');
-    const target = document.getElementById('target');
-    const canvas = document.getElementById('particleCanvas');
-    const ctx = canvas.getContext('2d');
+  const ui = document.getElementById('ui');
+  const startBtn = document.getElementById('startBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const scoreEl = document.getElementById('score');
+  const timerEl = document.getElementById('timer');
+  const svg = document.getElementById('gameSvg');
+  const target = document.getElementById('target');
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
 
-    let width = 0, height = 0, dpr = 1;
-    let gameRunning = false;
-    let startTime = 0;
-    let timerId = null;
-    let score = 0;
-    let linesLeft = 3;
-    let pathEl = null, pulseEl = null;
-    let drawPoints = [];
-    let particles = [];
+  let w = 0, h = 0, dpr = 1;
+  let running = false, startTime = 0, timerId = 0;
+  let score = 0, lines = 3;
+  let pathEl = null, pulseEl = null, drawPts = [];
+  let particles = [];
+  let targetX = 0, targetY = 0, vx = 0, vy = 0;
+  let audioCtx = null, beamOsc = null, hitGain = null, masterGain = null, muted = false;
+  let firstTouch = true, beamActive = false;
 
-    // ---------- 오디오 ----------
-    let audioCtx = null;
-    let beamOsc = null;
-    let hitGain = null;
-    let masterGain = null;
-    let muted = false;
-    let firstTouch = true;
+  const resize = () => {
+    w = window.innerWidth;
+    h = window.innerHeight;
+    dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.scale(dpr, dpr);
+  };
+  resize();
+  window.addEventListener('resize', resize);
 
-    function unlockAudio(){
-        if(!audioCtx){
-            audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-            masterGain = audioCtx.createGain();
-            masterGain.gain.value = 1;
-            masterGain.connect(audioCtx.destination);
-        }
-        if(audioCtx.state === 'suspended'){
-            audioCtx.resume();
-        }
+  const unlockAudio = () => {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 1;
+      masterGain.connect(audioCtx.destination);
     }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  };
 
-    function playBeam(){
-        if(!audioCtx) return;
-        beamOsc = audioCtx.createOscillator();
-        const oscGain = audioCtx.createGain();
-        beamOsc.type = 'sine';
-        beamOsc.frequency.setValueAtTime(400, audioCtx.currentTime);
-        oscGain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        oscGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.3);
-        beamOsc.connect(oscGain).connect(masterGain);
-        beamOsc.start();
-        beamOsc.stop(audioCtx.currentTime+0.3);
+  const playBeam = () => {
+    if (!audioCtx) return;
+    beamOsc = audioCtx.createOscillator();
+    const oscGain = audioCtx.createGain();
+    beamOsc.type = 'sine';
+    beamOsc.frequency.value = 600;
+    oscGain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    beamOsc.connect(oscGain).connect(masterGain);
+    beamOsc.start();
+    beamOsc.stop(audioCtx.currentTime + 0.3);
+  };
+
+  const playHit = () => {
+    if (!audioCtx) return;
+    hitGain = audioCtx.createGain();
+    const hitOsc = audioCtx.createOscillator();
+    hitOsc.type = 'triangle';
+    hitOsc.frequency.value = 200;
+    hitGain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+    hitGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    hitOsc.connect(hitGain).connect(masterGain);
+    hitOsc.start();
+    hitOsc.stop(audioCtx.currentTime + 0.4);
+  };
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    if (masterGain) masterGain.gain.value = muted ? 0 : 1;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  const resetTarget = () => {
+    targetX = Math.random() * (w - 48);
+    targetY = Math.random() * (h - 48);
+    vx = (Math.random() * 2 - 1) * 2;
+    vy = (Math.random() * 2 - 1) * 2;
+    target.style.transform = `translate(${targetX}px,${targetY}px)`;
+  };
+
+  const moveTarget = () => {
+    if (!running) return;
+    targetX += vx;
+    targetY += vy;
+    if (targetX < 0 || targetX > w - 48) { vx = -vx; targetX = Math.max(0, Math.min(targetX, w - 48)); }
+    if (targetY < 0 || targetY > h - 48) { vy = -vy; targetY = Math.max(0, Math.min(targetY, h - 48)); }
+    target.style.transform = `translate(${targetX}px,${targetY}px)`;
+    requestAnimationFrame(moveTarget);
+  };
+
+  const createParticles = (x, y) => {
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = Math.random() * 2 + 1;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 30 + Math.random() * 20 });
     }
+  };
 
-    function playHit(){
-        if(!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.4);
-        osc.connect(gain).connect(masterGain);
-        osc.start();
-        osc.stop(audioCtx.currentTime+0.4);
-    }
-
-    muteBtn.addEventListener('click',()=>{
-        muted = !muted;
-        if(masterGain) masterGain.gain.value = muted?0:1;
-        muteBtn.textContent = muted?'🔇':'🔊';
+  const updateParticles = () => {
+    ctx.clearRect(0, 0, w, h);
+    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life--;
+      const a = p.life / 50;
+      ctx.fillStyle = `rgba(255,255,0,${a})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
     });
+    requestAnimationFrame(updateParticles);
+  };
+  updateParticles();
 
-    // ---------- 화면 초기화 ----------
-    function resize(){
-        dpr = window.devicePixelRatio||1;
-        width = window.innerWidth;
-        height = window.innerHeight;
-        canvas.width = width*dpr;
-        canvas.height = height*dpr;
-        ctx.scale(dpr,dpr);
-    }
-    resize();
-    window.addEventListener('resize',resize);
+  const startGame = () => {
+    score = 0;
+    lines = 3;
+    firstTouch = true;
+    scoreEl.textContent = '점수: 0';
+    timerEl.textContent = '시간: 60';
+    startBtn.style.display = 'none';
+    running = true;
+    startTime = performance.now();
+    resetTarget();
+    moveTarget();
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      const elapsed = Math.floor((performance.now() - startTime) / 1000);
+      const remain = Math.max(0, 60 - elapsed);
+      timerEl.textContent = `시간: ${remain}`;
+      if (remain === 0) endGame();
+    }, 1000);
+  };
 
-    // ---------- 목표 ----------
-    let targetX = 0, targetY = 0, targetVX = 0, targetVY = 0;
+  const endGame = () => {
+    running = false;
+    clearInterval(timerId);
+    if (pathEl) { svg.removeChild(pathEl); pathEl = null; }
+    if (pulseEl) { svg.removeChild(pulseEl); pulseEl = null; }
+    startBtn.textContent = `다시 시작 (점수: ${score})`;
+    startBtn.style.display = 'block';
+  };
 
-    function resetTarget(){
-        targetX = Math.random()*(width-48);
-        targetY = Math.random()*(height-48);
-        targetVX = (Math.random()*2-1)*2;
-        targetVY = (Math.random()*2-1)*2;
-        target.style.transform = `translate(${targetX}px,${targetY}px)`;
-    }
+  const pointerDown = e => {
+    if (!running || lines <= 0) return;
+    if (firstTouch) { unlockAudio(); firstTouch = false; }
+    if (beamActive) { resetTarget(); return; }
+    drawPts = [];
+    const rect = svg.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    drawPts.push({ x, y });
+    if (pathEl) { svg.removeChild(pathEl); pathEl = null; }
+    pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    pathEl.setAttribute('class', 'drawPath');
+    svg.appendChild(pathEl);
+  };
 
-    function moveTarget(){
-        if(!gameRunning) return;
-        targetX += targetVX;
-        targetY += targetVY;
-        if(targetX<0||targetX>width-48){ targetVX*=-1; targetX = Math.max(0,Math.min(targetX,width-48)); }
-        if(targetY<0||targetY>height-48){ targetVY*=-1; targetY = Math.max(0,Math.min(targetY,height-48)); }
-        target.style.transform = `translate(${targetX}px,${targetY}px)`;
-        requestAnimationFrame(moveTarget);
-    }
+  const pointerMove = e => {
+    if (!running || !pathEl) return;
+    const rect = svg.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    drawPts.push({ x, y });
+    const d = drawPts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ' ' + p.y).join(' ');
+    pathEl.setAttribute('d', d);
+  };
 
-    // ---------- 파티클 ----------
-    function createParticles(x,y){
-        for(let i=0;i<12;i++){
-            const a = Math.random()*Math.PI*2;
-            const s = Math.random()*2+1;
-            particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:30+Math.random()*20});
-        }
-    }
+  let animId = null;
+  const pointerUp = e => {
+    if (!running || !pathEl || drawPts.length < 2) return;
+    lines--;
+    if (pulseEl) { svg.removeChild(pulseEl); pulseEl = null; }
+    pulseEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    pulseEl.setAttribute('class', 'pulse');
+    pulseEl.setAttribute('r', '8');
+    svg.appendChild(pulseEl);
+    const totalLen = pathEl.getTotalLength();
+    const speed = 400; // px/s
+    const dur = totalLen / speed * 1000;
+    const start = performance.now();
+    beamActive = true;
+    playBeam();
 
-    function updateParticles(){
-        ctx.clearRect(0,0,width,height);
-        particles = particles.filter(p=>p.life>0);
-        particles.forEach(p=>{
-            p.x+=p.vx; p.y+=p.vy; p.life--;
-            const a = p.life/50;
-            ctx.fillStyle = `rgba(255,255,0,${a})`;
-            ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2); ctx.fill();
-        });
-        requestAnimationFrame(updateParticles);
-    }
-    updateParticles();
-
-    // ---------- 게임 로직 ----------
-    function startGame(){
-        // 초기화
-        score = 0; linesLeft = 3; firstTouch = true;
-        scoreEl.textContent = '점수: 0';
-        timerEl.textContent = '시간: 60';
-        startBtn.style.display = 'none';
-        gameRunning = true;
-        startTime = performance.now();
+    const animate = now => {
+      const elapsed = now - start;
+      const t = Math.min(elapsed / dur, 1);
+      const pt = pathEl.getPointAtLength(t * totalLen);
+      pulseEl.setAttribute('cx', pt.x);
+      pulseEl.setAttribute('cy', pt.y);
+      const dx = pt.x - (targetX + 24);
+      const dy = pt.y - (targetY + 24);
+      if (Math.hypot(dx, dy) < 32) {
+        score++;
+        scoreEl.textContent = `점수: ${score}`;
+        playHit();
+        createParticles(pt.x, pt.y);
         resetTarget();
-        moveTarget();
-        // 타이머
-        clearInterval(timerId);
-        timerId = setInterval(()=>{
-            const elapsed = Math.floor((performance.now()-startTime)/1000);
-            const remain = Math.max(0,60-elapsed);
-            timerEl.textContent = `시간: ${remain}`;
-            if(remain===0) endGame();
-        },1000);
-    }
+        beamActive = false;
+        if (pulseEl) { svg.removeChild(pulseEl); pulseEl = null; }
+        return;
+      }
+      if (t < 1) {
+        animId = requestAnimationFrame(animate);
+      } else {
+        beamActive = false;
+        if (pulseEl) { svg.removeChild(pulseEl); pulseEl = null; }
+      }
+    };
+    animId = requestAnimationFrame(animate);
+  };
 
-    function endGame(){
-        gameRunning = false;
-        clearInterval(timerId);
-        if(pathEl){ svg.removeChild(pathEl); pathEl=null; }
-        if(pulseEl){ svg.removeChild(pulseEl); pulseEl=null; }
-        startBtn.textContent = `다시 시작 (점수: ${score})`;
-        startBtn.style.display = 'block';
-    }
-
-    // ---------- 입력 ----------
-    function pointerDown(e){
-        if(!gameRunning||linesLeft<=0) return;
-        if(firstTouch){ unlockAudio(); firstTouch=false; }
-        drawPoints = [];
-        const rect = svg.getBoundingClientRect();
-        const x = e.clientX-rect.left, y = e.clientY-rect.top;
-        drawPoints.push({x,y});
-        if(pathEl){ svg.removeChild(pathEl); pathEl=null; }
-        pathEl = document.createElementNS('http://www.w3.org/2000/svg','path');
-        pathEl.setAttribute('class','drawPath');
-        svg.appendChild(pathEl);
-    }
-
-    function pointerMove(e){
-        if(!gameRunning||!pathEl) return;
-        const rect = svg.getBoundingClientRect();
-        const x = e.clientX-rect.left, y = e.clientY-rect.top;
-        drawPoints.push({x,y});
-        const d = drawPoints.map((p,i)=>(i===0?'M':'L')+p.x+' '+p.y).join(' ');
-        pathEl.setAttribute('d',d);
-    }
-
-    let pulseAnimId = null;
-    function pointerUp(e){
-        if(!gameRunning||!pathEl||drawPoints.length<2) return;
-        linesLeft--;
-        if(pulseEl){ svg.removeChild(pulseEl); pulseEl=null; }
-        pulseEl = document.createElementNS('http://www.w3.org/2000/svg','circle');
-        pulseEl.setAttribute('class','pulse');
-        pulseEl.setAttribute('r','8');
-        svg.appendChild(pulseEl);
-
-        const totalLen = pathEl.getTotalLength();
-        const speed = 400; // px/s
-        const duration = totalLen/speed*1000;
-        const start = performance.now();
-
-        function animate(now){
-            const elapsed = now-start;
-            const t = Math.min(elapsed/duration,1);
-            const pt = pathEl.getPointAtLength(t*totalLen);
-            pulseEl.setAttribute('cx',pt.x);
-            pulseEl.setAttribute('cy',pt.y);
-            if(t===0) playBeam();
-
-            const dx = pt.x-(targetX+24);
-            const dy = pt.y-(targetY+24);
-            if(Math.hypot(dx,dy)<32){
-                // 히트
-                score++; scoreEl.textContent = `점수: ${score}`;
-                playHit();
-                createParticles(pt.x,pt.y);
-                resetTarget();
-                cancelAnimationFrame(pulseAnimId);
-                svg.removeChild(pulseEl); pulseEl=null;
-                return;
-            }
-            if(t<1){
-                pulseAnimId = requestAnimationFrame(animate);
-            }else{
-                svg.removeChild(pulseEl); pulseEl=null;
-            }
-        }
-        pulseAnimId = requestAnimationFrame(animate);
-    }
-
-    // ---------- 이벤트 ----------
-    svg.addEventListener('pointerdown',pointerDown);
-    svg.addEventListener('pointermove',pointerMove);
-    svg.addEventListener('pointerup',pointerUp);
-    svg.addEventListener('pointercancel',pointerUp);
-    startBtn.addEventListener('click',e=>{ e.stopPropagation(); startGame(); });
-    document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  svg.addEventListener('pointerdown', pointerDown);
+  svg.addEventListener('pointermove', pointerMove);
+  svg.addEventListener('pointerup', pointerUp);
+  svg.addEventListener('pointercancel', pointerUp);
+  startBtn.addEventListener('click', e => { e.stopPropagation(); startGame(); });
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 })();
 </script>
 </body>
