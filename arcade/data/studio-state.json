@@ -2,18 +2,40 @@
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
   "status": "running",
-  "currentStage": "IDLE_READY",
-  "lastDepartment": "utility",
+  "currentStage": "QA_TESTING",
+  "lastDepartment": "game",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "마케터 유나",
+  "activeAgent": "까칠한 QA 테라",
   "llmProviderActive": "groq:openai/gpt-oss-120b",
-  "cycleCount": 5,
+  "cycleCount": 6,
   "shippedCount": 4,
   "droppedCount": 1,
   "totalRejections": 8,
   "lastShippedSlug": "touch-rhythm-sketch-01",
   "lastShippedTitle": "터치 리듬 스케치",
-  "activeDraft": null,
+  "activeDraft": {
+    "slug": "flash-line-01",
+    "title": "섬광 라인",
+    "tagline": "손가락으로 선을 그려 빛을 전파, 움직이는 목표를 순간 포착하는 1분 터치 게임",
+    "concept": "플레이어는 화면을 한 번 드래그해 선을 그리고 손을 떼면 빛이 그 선을 따라 일정 속도로 전파된다. 전파가 이동 중인 목표 아이콘과 닿으면 점수를 획득하고, 60초 안에 최대 3번까지 선을 재그릴 수 있다. 목표는 랜덤하게 움직이며, 전파 경로와 타이밍을 조절해 효율적인 포착이 핵심이다.",
+    "touchControls": "엄지 한 손 드래그로 선 그리기, 드래그 해제 시 자동 전파, 전파 중 탭으로 현재 목표 재배치 가능",
+    "visualStyle": "다크 배경에 네온 블루·핑크·옐로우 색조, SVG 베지어 선 애니메이션, 전파와 충돌 시 파티클 발산 효과",
+    "soundPlan": "WebAudio API로 사인파 기반 빔 사운드, 목표 포착 시 짧은 챔버 리버브 효과, 배경에 부드러운 저역대 앰비언트 루프",
+    "pmNote": "지훈: 1분 안에 손맛을 살린 라인 퍼즐, 바로 착수합시다.",
+    "cdNote": "소라: 키보드 없이 즉각적인 피드백을 주는 라인 전파로 Anti‑Slop을 확실히 지킵니다.",
+    "department": "game",
+    "status": "qa_testing",
+    "stageIndex": 3,
+    "attempt": 1,
+    "maxAttempts": 3,
+    "qaScore": 0,
+    "qaSummary": "1차 개발 진행 중",
+    "qaChecks": {},
+    "rejectionHistory": [],
+    "qaFeedback": "",
+    "createdAt": "2026-12-30T03:00:23.694Z",
+    "llmUsed": "groq:openai/gpt-oss-120b"
+  },
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
@@ -40,7 +62,7 @@
       "name": "PM 지훈",
       "role": "총괄 PM",
       "department": "hq",
-      "status": "\"터치 리듬 스케치\" 기획 승인 및 배정 완료",
+      "status": "\"섬광 라인\" 기획 승인 및 배정 완료",
       "passRate": 92,
       "warnings": 0,
       "rank": "수석 PM"
@@ -50,7 +72,7 @@
       "name": "CD 소라",
       "role": "크리에이티브 디렉터",
       "department": "hq",
-      "status": "Anti-Slop 통과 컨셉 확정 (터치 리듬 스케치)",
+      "status": "Anti-Slop 통과 컨셉 확정 (섬광 라인)",
       "passRate": 88,
       "warnings": 0,
       "rank": "선임 디렉터"
@@ -60,7 +82,7 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"터치 리듬 스케치\" 1차 빌드 제출 완료",
+      "status": "\"섬광 라인\" 1차 빌드 제출 완료",
       "passRate": 67,
       "warnings": 1,
       "rank": "리드 개발자"
@@ -70,7 +92,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"터치 리듬 스케치\" 89점 출시 승인",
+      "status": "\"섬광 라인\" 390×844 실구동 검수 대기",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -242,6 +264,6 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2026-12-29T22:37:19.722Z",
-  "updatedAt": "2026-12-29T22:37:19.722Z"
+  "lastHeartbeatAt": "2026-12-30T03:00:29.335Z",
+  "updatedAt": "2026-12-30T03:00:29.335Z"
 }
