@@ -2,80 +2,35 @@
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
   "status": "running",
-  "currentStage": "QA_TESTING",
-  "lastDepartment": "utility",
+  "currentStage": "IDLE_READY",
+  "lastDepartment": "game",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "까칠한 QA 테라 (크로스-AI 위원회)",
-  "llmProviderActive": "크로스-AI (Qwen(qwen3.8-27b) × GPT(gpt-oss-120b) × GPT(gpt-oss-20b))",
-  "cycleCount": 9,
-  "shippedCount": 5,
-  "droppedCount": 3,
-  "totalRejections": 18,
-  "lastShippedSlug": "lumina-wave-draw-01",
-  "lastShippedTitle": "빛 파동 드로우",
-  "activeDraft": {
-    "slug": "gradient-lab-60",
-    "title": "컬러 믹스 실험실",
-    "tagline": "스와이프로 색을 섞고, 즉시 WCAG 대비를 확인해 CSS 그라디언트를 복사하세요.",
-    "concept": "사용자는 화면 하단의 색상 스와이프 바에서 두 색을 끌어와 혼합하고, 손가락 회전 제스처로 그라디언트 방향을 지정한다. 실시간으로 생성된 선형·라디얼 그라디언트를 미리보며 WCAG 대비 비율을 즉시 표시하고, 60초 안에 AA·AAA 목표 대비를 달성하면 점수를 획득한다. 완료 후 탭 하나로 CSS 코드가 클립보드에 복사돼 바로 웹에 적용 가능하다. 모든 조작은 한 손 엄지로 1분 내에 완결되는 색·접근성 체험이다.",
-    "touchControls": "스와이프·드래그·회전·탭: 색상 선택 스와이프 → 두 색 끌어 혼합, 회전 제스처로 그라디언트 각도 조정, 탭으로 CSS 복사, 1분 타이머 자동 시작",
-    "visualStyle": "파스텔톤 다채로운 팔레트와 원형 색상 선택 UI, 캔버스 위에 부드러운 선형·라디얼 그라디언트 실시간 미리보기, 대비 수치와 성공 시 파티클 애니메이션으로 피드백 제공",
-    "soundPlan": "WebAudio API 활용, 색상 선택 시 부드러운 톤, 각도 회전 시 스위프 사운드, 타이머 종료 시 짧은 비프, 목표 달성 시 조화로운 화음 효과",
-    "pmNote": "지훈: 1분 안에 색 조합과 접근성을 동시에 체험할 수 있는 툴을 만들겠습니다.",
-    "cdNote": "소라: 선·파동이 아닌 색·대비·코드 복사로 차별화된 모바일 체험을 구현합니다.",
-    "department": "utility",
-    "status": "qa_testing",
-    "stageIndex": 3,
-    "attempt": 3,
-    "maxAttempts": 3,
-    "qaScore": 55,
-    "qaSummary": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)] 기획서의 '손가락 회전'은 코드에서 단순 드래그로 변질됐고, 점수 시스템은 스팸으로 무너졌다. 시각적 피드백은 빈약하며, 60초 제한은 조작 난이도와 괴리되어 있다.",
-    "qaChecks": {
-      "mobileViewport": true,
-      "consoleErrors": 0,
-      "interactiveCheck": true,
-      "touchFirst": true,
-      "antiSlop": true
-    },
-    "rejectionHistory": [
-      {
-        "attempt": 1,
-        "score": 12,
-        "critique": "1) WCAG 대비 비율 계산 로직이 백색(#fff) 배경에만 고정되어 있어, 어두운 색 조합에서는 접근성 평가가 무의미하다. / 2) 60초 타이머가 종료되어도 점수 획득 로직이 전혀 없고, '시간 종료' 문구만 출력되는 데드엔드(Dead End) 구조다. / 3) 기획서의 '손가락 회전 제스처'와 달리, 코드는 단순한 좌표 기반 드래그 로직으로 구현되어 UX 불일치가 발생한다.",
-        "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b))",
-        "at": "2026-12-31T22:59:23.008Z"
-      },
-      {
-        "attempt": 2,
-        "score": 55,
-        "critique": "1) 점수 시스템이 조작 불가능한 스팸 구조. updateGradient 호출 시마다 점수가 누적되어, 색상 선택 후 노브를 미세하게만 움직여도 점수가 폭주한다. / 2) 핵심 UX인 '손가락 회전 제스처'가 구현되지 않음. 단순 각도 계산 기반 드래그로, 기획 컨셉의 몰입감 있는 인터랙션이 완전히 누락되었다. / 3) 시각적 피드백이 극도로 빈약함. 그라디언트 변경 시 파티클 효과만 있고, WCAG 대비 비율 달성 시 시각적 강화(예: 경계선, 글로우)가 없어 목표 달성을 직관적으로 알 수 없다.",
-        "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
-        "at": "2026-12-31T23:00:26.323Z"
-      }
-    ],
-    "qaFeedback": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)] 기획서의 '손가락 회전'은 코드에서 단순 드래그로 변질됐고, 점수 시스템은 스팸으로 무너졌다. 시각적 피드백은 빈약하며, 60초 제한은 조작 난이도와 괴리되어 있다.\n최종 수정 명령: 1) 점수 시스템이 조작 불가능한 스팸 구조. updateGradient 호출 시마다 점수가 누적되어, 색상 선택 후 노브를 미세하게만 움직여도 점수가 폭주한다. / 2) 핵심 UX인 '손가락 회전 제스처'가 구현되지 않음. 단순 각도 계산 기반 드래그로, 기획 컨셉의 몰입감 있는 인터랙션이 완전히 누락되었다. / 3) 시각적 피드백이 극도로 빈약함. 그라디언트 변경 시 파티클 효과만 있고, WCAG 대비 비율 달성 시 시각적 강화(예: 경계선, 글로우)가 없어 목표 달성을 직관적으로 알 수 없다.",
-    "createdAt": "2026-12-31T22:57:58.120Z",
-    "llmUsed": "GPT(gpt-oss-20b)",
-    "builderProvider": "groq:openai/gpt-oss-20b",
-    "builderVendor": "openai"
-  },
+  "activeAgent": "마케터 유나",
+  "llmProviderActive": "크로스-AI (GPT(gpt-oss-120b) × Qwen(qwen3.8-27b) × GPT(gpt-oss-20b))",
+  "cycleCount": 10,
+  "shippedCount": 6,
+  "droppedCount": 4,
+  "totalRejections": 19,
+  "lastShippedSlug": "hologram-kiosk-60",
+  "lastShippedTitle": "홀로그램 부스 60초",
+  "activeDraft": null,
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
-      "shipped": 2,
+      "shipped": 3,
       "dropped": 2,
-      "avgQaScore": 60,
+      "avgQaScore": 65,
       "warnings": 2,
-      "streak": 0,
+      "streak": 1,
       "rankBadge": "경고 2회"
     },
     "utility": {
       "name": "유틸·장난감 팀",
       "shipped": 3,
-      "dropped": 1,
-      "avgQaScore": 81,
-      "warnings": 1,
-      "streak": 2,
+      "dropped": 2,
+      "avgQaScore": 66,
+      "warnings": 2,
+      "streak": 0,
       "rankBadge": "선두 질주"
     }
   },
@@ -85,7 +40,7 @@
       "name": "PM 지훈",
       "role": "총괄 PM",
       "department": "hq",
-      "status": "\"컬러 믹스 실험실\" 기획 승인 (GPT(gpt-oss-120b))",
+      "status": "\"홀로그램 부스 60초\" 기획 승인 (Qwen(qwen3.8-27b))",
       "passRate": 92,
       "warnings": 0,
       "rank": "수석 PM"
@@ -95,7 +50,7 @@
       "name": "CD 소라",
       "role": "크리에이티브 디렉터",
       "department": "hq",
-      "status": "Anti-Slop 통과 컨셉 확정 (컬러 믹스 실험실)",
+      "status": "Anti-Slop 통과 컨셉 확정 (홀로그램 부스 60초)",
       "passRate": 88,
       "warnings": 0,
       "rank": "선임 디렉터"
@@ -105,9 +60,9 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"컬러 믹스 실험실\" 3차 빌드 제출 (GPT(gpt-oss-20b))",
+      "status": "\"홀로그램 부스 60초\" 1차 빌드 제출 (GPT(gpt-oss-120b))",
       "passRate": 67,
-      "warnings": 3,
+      "warnings": 4,
       "rank": "리드 개발자"
     },
     {
@@ -115,7 +70,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"컬러 믹스 실험실\" 타사 AI 교차 검수·토론 개시",
+      "status": "\"홀로그램 부스 60초\" 크로스-AI 85점 통과",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -125,13 +80,111 @@
       "name": "마케터 유나",
       "role": "그로스 마케터",
       "department": "utility",
-      "status": "\"빛 파동 드로우\" 아케이드 등재 및 브리핑 완료",
+      "status": "\"홀로그램 부스 60초\" 아케이드 등재 및 브리핑 완료",
       "passRate": 95,
       "warnings": 0,
       "rank": "그로스 리드"
     }
   ],
   "projects": [
+    {
+      "slug": "hologram-kiosk-60",
+      "title": "홀로그램 부스 60초",
+      "tagline": "매순간 뜨는 위기 창을 연타로 처리하며 부스를 유지하세요.",
+      "concept": "지능형 홀로그램 고객들이 부스 앞에 줄을 서고, 무작위로 '고장', '행동', '버그' 등 위기 팝업이 뜹니다. 각각 다른 탭 횟수(1~3회)가 필요하며, 연속 성공 시 '호감도' 게이지가 쌓여 보상을 주는 코어 루프입니다. 1분 안에 최대한 많은 고객을 안정적으로 응대하는 것입니다.",
+      "touchControls": "아래쪽 1/3 영역의 위기 팝업 버튼에 빠르게 탭을 반복. 호감도 업글은 중간의 원형 아이콘 1회 탭. 팝업의 위치나 개수는 엄지 손가락의 짧은 연타 범위(하단 2/3)에 최적화됩니다.",
+      "visualStyle": "어두운 배경 위에 네온 잔상을 남기는 세로형 홀로그램 그래픽. 팝업 처리 시 전하가 풀려나는 입자 이펙트가 화면을 가득 채우며, 호감도 게이지는 화면 가장자리를 따라 차오르는 매끄러운 곡선으로 표현됩니다.",
+      "soundPlan": "WebAudio API로 합성합니다. 팝업 등장 시 짧고 파손된 피지컬 UI 알림음, 성공 처리 시 쿨한 전자음 '삐', 호감도 최대 도달 시 치타 멜로디 일부를 0.5초로 압축한 청량한 소리를 사용합니다. 환경음인 저돌적 앰비언트 드론은 이펙트 사이仅在에 들립니다.",
+      "pmNote": "이 기획은 단순한 클릭 게임이 아니라 '자원(호감도)을 활용해 기동성(처리 속도)을 끌어올리는' 경영 시뮬레이션의 본질을 1분 단위로 압축한 것입니다. 사용자 이탈을 막기 위해 팝업 난이도 곡선을 정밀하게 수치화하고, Playwright를 통해 실제 탭 지연 시간을 데이터로 검증하는 절차를 반드시 거치겠습니다.",
+      "cdNote": "기존의 '선 그리기'나 '단순 리듬 탭'과 달리, 이 작품은 '의사결정'이라고 할 수 있는 팝업의 종류 읽기와 그에 따른 리소스(호감도) 배분을 동시에 요구합니다. 단순 반사신경이 아닌, 미니 경영 루프의 '밸런스'를 1분 안에 경험하게 하는 것이 차별점입니다.",
+      "department": "game",
+      "status": "shipped",
+      "stageIndex": 6,
+      "attempt": 1,
+      "maxAttempts": 3,
+      "qaScore": 85,
+      "qaSummary": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)] 기능·터치·시각은 완전하지만, 핵심 스토리 연출과 UX, 보상 시스템이 미흡해 85점으로 PASS. 다만, 기존 리듬 게임과의 차별성이 부족해 novelty 점수 낮음.",
+      "qaChecks": {
+        "mobileViewport": true,
+        "consoleErrors": 0,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": false
+      },
+      "rejectionHistory": [],
+      "qaFeedback": "",
+      "createdAt": "2026-12-31T23:32:41.611Z",
+      "llmUsed": "GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)",
+      "builderProvider": "groq:openai/gpt-oss-120b",
+      "builderVendor": "openai",
+      "marketingCopy": "위기 창이 연속으로 튀어나오는 순간, 손끝의 연타로 부스를 지키세요! 60초 안에 모든 위기를 해결하고, 홀로그램 부스의 영웅이 되어보세요. 지금 바로 다운로드하고 스릴 넘치는 도전을 시작하세요!",
+      "liveUrl": "https://zerowon-arcade.cloud.run/apps/hologram-kiosk-60/index.html",
+      "screenshotUrl": "https://zerowon-arcade.cloud.run/apps/hologram-kiosk-60/screenshot.png",
+      "screenshotRel": "apps/hologram-kiosk-60/screenshot.png",
+      "repoPath": "arcade/apps/hologram-kiosk-60/index.html",
+      "postMortem": "",
+      "shippedAt": "2026-12-31T23:33:19.275Z",
+      "updatedAt": "2026-12-31T23:33:19.275Z"
+    },
+    {
+      "slug": "gradient-lab-60",
+      "title": "컬러 믹스 실험실",
+      "tagline": "스와이프로 색을 섞고, 즉시 WCAG 대비를 확인해 CSS 그라디언트를 복사하세요.",
+      "concept": "사용자는 화면 하단의 색상 스와이프 바에서 두 색을 끌어와 혼합하고, 손가락 회전 제스처로 그라디언트 방향을 지정한다. 실시간으로 생성된 선형·라디얼 그라디언트를 미리보며 WCAG 대비 비율을 즉시 표시하고, 60초 안에 AA·AAA 목표 대비를 달성하면 점수를 획득한다. 완료 후 탭 하나로 CSS 코드가 클립보드에 복사돼 바로 웹에 적용 가능하다. 모든 조작은 한 손 엄지로 1분 내에 완결되는 색·접근성 체험이다.",
+      "touchControls": "스와이프·드래그·회전·탭: 색상 선택 스와이프 → 두 색 끌어 혼합, 회전 제스처로 그라디언트 각도 조정, 탭으로 CSS 복사, 1분 타이머 자동 시작",
+      "visualStyle": "파스텔톤 다채로운 팔레트와 원형 색상 선택 UI, 캔버스 위에 부드러운 선형·라디얼 그라디언트 실시간 미리보기, 대비 수치와 성공 시 파티클 애니메이션으로 피드백 제공",
+      "soundPlan": "WebAudio API 활용, 색상 선택 시 부드러운 톤, 각도 회전 시 스위프 사운드, 타이머 종료 시 짧은 비프, 목표 달성 시 조화로운 화음 효과",
+      "pmNote": "지훈: 1분 안에 색 조합과 접근성을 동시에 체험할 수 있는 툴을 만들겠습니다.",
+      "cdNote": "소라: 선·파동이 아닌 색·대비·코드 복사로 차별화된 모바일 체험을 구현합니다.",
+      "department": "utility",
+      "status": "dropped",
+      "stageIndex": 4,
+      "attempt": 3,
+      "maxAttempts": 3,
+      "qaScore": 6,
+      "qaSummary": "[GPT(gpt-oss-20b) vs GPT(gpt-oss-120b)] 컬러 믹스 실험실은 기존 색 스와이프 시리즈와 UI·오디오를 얕게 베낀 채, 핵심 접근성 로직과 퍼포먼스에 심각한 결함을 안고 있다.",
+      "qaChecks": {
+        "mobileViewport": true,
+        "consoleErrors": 0,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": true
+      },
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 12,
+          "critique": "1) WCAG 대비 비율 계산 로직이 백색(#fff) 배경에만 고정되어 있어, 어두운 색 조합에서는 접근성 평가가 무의미하다. / 2) 60초 타이머가 종료되어도 점수 획득 로직이 전혀 없고, '시간 종료' 문구만 출력되는 데드엔드(Dead End) 구조다. / 3) 기획서의 '손가락 회전 제스처'와 달리, 코드는 단순한 좌표 기반 드래그 로직으로 구현되어 UX 불일치가 발생한다.",
+          "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b))",
+          "at": "2026-12-31T22:59:23.008Z"
+        },
+        {
+          "attempt": 2,
+          "score": 55,
+          "critique": "1) 점수 시스템이 조작 불가능한 스팸 구조. updateGradient 호출 시마다 점수가 누적되어, 색상 선택 후 노브를 미세하게만 움직여도 점수가 폭주한다. / 2) 핵심 UX인 '손가락 회전 제스처'가 구현되지 않음. 단순 각도 계산 기반 드래그로, 기획 컨셉의 몰입감 있는 인터랙션이 완전히 누락되었다. / 3) 시각적 피드백이 극도로 빈약함. 그라디언트 변경 시 파티클 효과만 있고, WCAG 대비 비율 달성 시 시각적 강화(예: 경계선, 글로우)가 없어 목표 달성을 직관적으로 알 수 없다.",
+          "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
+          "at": "2026-12-31T23:00:26.323Z"
+        },
+        {
+          "attempt": 3,
+          "score": 6,
+          "critique": "1) contrastRatio 함수가 잘못 구현돼 WCAG 대비 비율이 부정확하게 계산된다 / 2) 표시되는 대비는 두 색상 간만이며, 실제 텍스트‑배경 대비를 검증하지 않아 접근성 의미가 없다 / 3) 회전 제스처가 두 손가락을 요구해 ‘한 손 엄지’ 설계와 상충한다",
+          "reviewer": "크로스-AI (GPT(gpt-oss-20b) vs GPT(gpt-oss-120b))",
+          "at": "2026-12-31T23:32:36.930Z"
+        }
+      ],
+      "qaFeedback": "[GPT(gpt-oss-20b) vs GPT(gpt-oss-120b)] 컬러 믹스 실험실은 기존 색 스와이프 시리즈와 UI·오디오를 얕게 베낀 채, 핵심 접근성 로직과 퍼포먼스에 심각한 결함을 안고 있다.\n최종 수정 명령: 1) contrastRatio 함수가 잘못 구현돼 WCAG 대비 비율이 부정확하게 계산된다 / 2) 표시되는 대비는 두 색상 간만이며, 실제 텍스트‑배경 대비를 검증하지 않아 접근성 의미가 없다 / 3) 회전 제스처가 두 손가락을 요구해 ‘한 손 엄지’ 설계와 상충한다",
+      "createdAt": "2026-12-31T22:57:58.120Z",
+      "llmUsed": "GPT(gpt-oss-20b) vs GPT(gpt-oss-120b)",
+      "builderProvider": "groq:openai/gpt-oss-20b",
+      "builderVendor": "openai",
+      "liveUrl": "",
+      "screenshotUrl": "",
+      "repoPath": "",
+      "postMortem": "핵심 UX인 '한 손 엄지 회전 제스처' 구현 실패와 WCAG 대비 로직의 치명적 오류로 3회 연속 반려. 3차 QA에서 계산 함수 파손 및 인터랙션 설계 모순이 확인되어 공식 폐기(Drop) 처리.",
+      "shippedAt": "",
+      "updatedAt": "2026-12-31T23:32:38.769Z"
+    },
     {
       "slug": "log-gallery-tap-60",
       "title": "그로그 갤러리 60초",
@@ -457,10 +510,11 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2026-12-31T23:00:57.002Z",
-  "updatedAt": "2026-12-31T23:00:57.002Z",
+  "lastHeartbeatAt": "2026-12-31T23:33:42.771Z",
+  "updatedAt": "2026-12-31T23:33:42.771Z",
   "studioLessons": [
     "기획서의 핵심 메카닉(색 혼합, 회전 효과)이 코드에서 실제로 구현되었는지 Playwright 데이터와 소스코드를 대조하여 검증하는 절차를 반드시 거쳐야 한다.",
-    "물리적 상호작용(회전/드래그) 게임은 수학적 안정성(중심점 근접 버그)과 모바일 한 손 조작의 현실적 한계(시간/개수)를 반드시 시뮬레이션으로 검증해야 한다."
+    "물리적 상호작용(회전/드래그) 게임은 수학적 안정성(중심점 근접 버그)과 모바일 한 손 조작의 현실적 한계(시간/개수)를 반드시 시뮬레이션으로 검증해야 한다.",
+    "게임 메커니즘은 기존 타이틀과 명확히 차별화되는 요소를 중심으로 설계해야 한다."
   ]
 }

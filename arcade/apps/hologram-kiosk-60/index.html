@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+<meta charset="UTF-8">
+<title>홀로그램 부스 60초</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+    html, body {
+        margin:0;
+        padding:0;
+        width:100%;
+        height:100%;
+        overflow:hidden;
+        background:#0a0a0a;
+        font-family:Arial,Helvetica,sans-serif;
+        -webkit-touch-callout:none;
+        -webkit-user-select:none;
+        -ms-user-select:none;
+        user-select:none;
+    }
+    #gameCanvas {
+        position:absolute;
+        top:0; left:0;
+        width:100%;
+        height:100%;
+        display:block;
+    }
+    .overlay {
+        position:absolute;
+        top:0; left:0;
+        width:100%;
+        height:100%;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        align-items:center;
+        pointer-events:none;
+    }
+    .btn {
+        min-height:48px;
+        min-width:120px;
+        padding:0 16px;
+        margin:8px;
+        background:#222;
+        color:#0ff;
+        border:2px solid #0ff;
+        border-radius:8px;
+        font-size:1rem;
+        text-align:center;
+        line-height:48px;
+        cursor:pointer;
+        pointer-events:auto;
+        user-select:none;
+        transition:background .2s;
+    }
+    .btn:active {
+        background:#0ff;
+        color:#222;
+    }
+    #startScreen {
+        background:rgba(0,0,0,0.6);
+    }
+    #hud {
+        position:absolute;
+        top:8px;
+        left:8px;
+        right:8px;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        pointer-events:none;
+        color:#0ff;
+        font-size:1rem;
+    }
+    #timer {
+        font-weight:bold;
+    }
+    #gaugeContainer {
+        position:relative;
+        width:48px;
+        height:48px;
+    }
+    #gauge {
+        width:100%;
+        height:100%;
+        border-radius:50%;
+        background:conic-gradient(#0ff 0deg, #333 0deg);
+        border:2px solid #0ff;
+        box-sizing:border-box;
+    }
+    #muteBtn {
+        position:absolute;
+        top:8px;
+        right:8px;
+        min-height:48px;
+        min-width:48px;
+        background:#222;
+        border:none;
+        color:#0ff;
+        font-size:1.2rem;
+        border-radius:8px;
+        cursor:pointer;
+        pointer-events:auto;
+    }
+    .popup {
+        position:absolute;
+        min-height:48px;
+        min-width:120px;
+        background:#111;
+        border:2px solid #f0f;
+        color:#f0f;
+        border-radius:8px;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        pointer-events:auto;
+        user-select:none;
+        font-size:0.9rem;
+    }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="startScreen" class="overlay">
+    <div style="color:#0ff; font-size:2rem; margin-bottom:16px;">홀로그램 부스 60초</div>
+    <div class="btn" id="startBtn">시작</div>
+</div>
+
+<div id="hud" class="overlay" style="display:none;">
+    <div id="timer">시간: 60</div>
+    <div id="gaugeContainer">
+        <div id="gauge"></div>
+    </div>
+</div>
+
+<button id="muteBtn" class="btn" style="display:none;">🔊</button>
+
+<script>
+(() => {
+    // 기본 변수
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, dpr;
+    const startBtn = document.getElementById('startBtn');
+    const startScreen = document.getElementById('startScreen');
+    const hud = document.getElementById('hud');
+    const timerEl = document.getElementById('timer');
+    const gaugeEl = document.getElementById('gauge');
+    const muteBtn = document.getElementById('muteBtn');
+
+    // 오디오
+    let audioCtx = null;
+    let masterGain = null;
+    let muted = false;
+    const sounds = {};
+
+    // 게임 상태
+    let gameRunning = false;
+    let remaining = 60;
+    let favor = 0;
+    const maxFavor = 100;
+    const popups = [];
+    const particles = [];
+
+    // 안전한 로컬스토리지
+    const storage = {
+        get(key, def) {
+            try { return localStorage.getItem(key) ?? def; } catch(e){ return def; }
+        },
+        set(key, val) {
+            try { localStorage.setItem(key, val); } catch(e){}
+        }
+    };
+
+    // 리사이즈
+    function resize() {
+        dpr = window.devicePixelRatio || 1;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 배경 네온 라인
+    const lines = [];
+    for(let i=0;i<30;i++){
+        lines.push({
+            x: Math.random()*width,
+            speed: 0.5+Math.random()*1.5,
+            hue: Math.floor(180+Math.random()*80)
+        });
+    }
+
+    // 파티클 클래스
+    class Particle{
+        constructor(x,y){
+            this.x=x; this.y=y;
+            this.vx=(Math.random()-0.5)*2;
+            this.vy=(Math.random()-0.5)*2;
+            this.life=60;
+            this.size=2+Math.random()*3;
+            this.hue=200+Math.random()*60;
+        }
+        update(){
+            this.x+=this.vx;
+            this.y+=this.vy;
+            this.life--;
+        }
+        draw(ctx){
+            ctx.fillStyle=`hsl(${this.hue},100%,70%)`;
+            ctx.beginPath();
+            ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+            ctx.fill();
+        }
+    }
+
+    // 오디오 초기화 (첫 터치에서)
+    function initAudio(){
+        if(audioCtx) return;
+        audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.5;
+        masterGain.connect(audioCtx.destination);
+        // ambient drone
+        const osc = audioCtx.createOscillator();
+        osc.type='sine';
+        osc.frequency.value=30;
+        const gain = audioCtx.createGain();
+        gain.gain.value=0.02;
+        osc.connect(gain).connect(masterGain);
+        osc.start();
+        sounds.drone = {osc,gain};
+        // beep
+        sounds.beep = () => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type='square';
+            o.frequency.value=800;
+            g.gain.setValueAtTime(0, audioCtx.currentTime);
+            g.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime+0.01);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.2);
+            o.connect(g).connect(masterGain);
+            o.start();
+            o.stop(audioCtx.currentTime+0.2);
+        };
+        // pop
+        sounds.pop = () => {
+            const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate*0.1, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+            const src = audioCtx.createBufferSource();
+            src.buffer=buffer;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.1);
+            src.connect(g).connect(masterGain);
+            src.start();
+        };
+        // reward
+        sounds.reward = () => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type='triangle';
+            o.frequency.setValueAtTime(660, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime+0.2);
+            g.gain.setValueAtTime(0, audioCtx.currentTime);
+            g.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime+0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.4);
+            o.connect(g).connect(masterGain);
+            o.start();
+            o.stop(audioCtx.currentTime+0.4);
+        };
+    }
+
+    // 뮤트 토글
+    muteBtn.addEventListener('pointerdown', e=>{
+        e.stopPropagation();
+        muted = !muted;
+        if(masterGain) masterGain.gain.value = muted?0:0.5;
+        muteBtn.textContent = muted?'🔇':'🔊';
+    });
+
+    // 팝업 생성
+    function spawnPopup(){
+        const types = [
+            {text:'고장', taps:1},
+            {text:'버그', taps:2},
+            {text:'행동', taps:3}
+        ];
+        const type = types[Math.floor(Math.random()*types.length)];
+        const popup = document.createElement('div');
+        popup.className='popup';
+        popup.textContent=`${type.text} (${type.taps})`;
+        const w = 120, h = 48;
+        const areaHeight = height*0.66;
+        const x = Math.random()*(width-w);
+        const y = areaHeight + Math.random()*(height-areaHeight-h);
+        popup.style.left=`${x}px`;
+        popup.style.top=`${y}px`;
+        popup.dataset.taps=type.taps;
+        popup.dataset.type=type.text;
+        document.body.appendChild(popup);
+        const handler = (e)=>{
+            e.stopPropagation();
+            let t = parseInt(popup.dataset.taps,10);
+            t--;
+            if(t<=0){
+                // 성공
+                popup.remove();
+                favor = Math.min(maxFavor, favor+10);
+                updateGauge();
+                sounds.beep();
+                // 파티클
+                for(let i=0;i<30;i++) particles.push(new Particle(x+w/2, y+h/2));
+                // 보상 사운드
+                if(favor===maxFavor) sounds.reward();
+            }else{
+                popup.dataset.taps=t;
+                popup.textContent=`${type.text} (${t})`;
+                sounds.pop();
+            }
+        };
+        popup.addEventListener('pointerdown', handler);
+        popups.push(popup);
+        // 자동 소멸 방지 (30초)
+        setTimeout(()=>{ if(popup.parentElement){ popup.remove(); } },30000);
+    }
+
+    // 게이지 업데이트
+    function updateGauge(){
+        const deg = (favor/maxFavor)*360;
+        gaugeEl.style.background=`conic-gradient(#0ff ${deg}deg, #333 ${deg}deg)`;
+    }
+
+    // 타이머
+    let timerId=null;
+    function startTimer(){
+        remaining=60;
+        timerEl.textContent=`시간: ${remaining}`;
+        timerId=setInterval(()=>{
+            remaining--;
+            timerEl.textContent=`시간: ${remaining}`;
+            if(remaining<=0) endGame();
+        },1000);
+    }
+
+    // 게임 시작
+    function startGame(){
+        initAudio();
+        startScreen.style.display='none';
+        hud.style.display='flex';
+        muteBtn.style.display='block';
+        gameRunning=true;
+        favor=0;
+        updateGauge();
+        startTimer();
+        // 팝업 주기
+        const popupInterval = setInterval(()=>{
+            if(!gameRunning) {clearInterval(popupInterval);return;}
+            spawnPopup();
+        },1500);
+    }
+
+    // 게임 종료
+    function endGame(){
+        gameRunning=false;
+        clearInterval(timerId);
+        // 정리
+        popups.forEach(p=>p.remove());
+        popups.length=0;
+        // 결과 표시
+        const result = document.createElement('div');
+        result.style.position='absolute';
+        result.style.top='50%';
+        result.style.left='50%';
+        result.style.transform='translate(-50%,-50%)';
+        result.style.background='rgba(0,0,0,0.8)';
+        result.style.padding='24px';
+        result.style.border='2px solid #0ff';
+        result.style.borderRadius='12px';
+        result.style.color='#0ff';
+        result.style.textAlign='center';
+        result.innerHTML=`<div style="font-size:1.5rem;margin-bottom:12px;">시간 종료!</div>
+                         <div style="margin-bottom:12px;">호감도: ${favor}</div>
+                         <div class="btn" id="restartBtn">다시 시작</div>`;
+        document.body.appendChild(result);
+        document.getElementById('restartBtn').addEventListener('pointerdown',()=>{
+            result.remove();
+            startGame();
+        });
+    }
+
+    // 시작 버튼
+    startBtn.addEventListener('pointerdown', e=>{
+        e.stopPropagation();
+        startGame();
+    });
+
+    // 첫 터치에서 오디오 컨텍스트 resume
+    function resumeAudio(){
+        if(audioCtx && audioCtx.state==='suspended'){
+            audioCtx.resume();
+        }
+    }
+    document.addEventListener('pointerdown', resumeAudio, {once:true});
+
+    // 메인 루프
+    function loop(){
+        // 배경
+        ctx.clearRect(0,0,width,height);
+        ctx.fillStyle='#0a0a0a';
+        ctx.fillRect(0,0,width,height);
+        // 네온 라인
+        lines.forEach(l=>{
+            ctx.strokeStyle=`hsl(${l.hue},100%,70%)`;
+            ctx.lineWidth=2;
+            ctx.beginPath();
+            ctx.moveTo(l.x,0);
+            ctx.lineTo(l.x,height);
+            ctx.stroke();
+            l.x+=l.speed;
+            if(l.x>width) l.x=0;
+        });
+        // 파티클
+        for(let i=particles.length-1;i>=0;i--){
+            const p=particles[i];
+            p.update();
+            p.draw(ctx);
+            if(p.life<=0) particles.splice(i,1);
+        }
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // 에러 방어
+    window.addEventListener('error', e=>{ console.error(e.message); });
+})();
+</script>
+
+<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
+<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+</body>
+</html>
