@@ -24,18 +24,19 @@ const STATE_PATH = path.join(ARCADE_DIR, 'data', 'studio-state.json');
 const DRAFT_DIR = path.join(ROOT, '.studio-draft');
 
 const GITHUB_REPO = (process.env.GITHUB_REPOSITORY || 'story461834-a11y/zerowon-studio').trim();
-const [REPO_OWNER, REPO_NAME] = GITHUB_REPO.split('/');
-const ARCADE_BASE_URL = (
-  process.env.ARCADE_BASE_URL || 'https://zerowon-arcade.cloud.run'
-).replace(/\/$/, '');
-const STEPS_PER_RUN = Math.max(1, Math.min(8, Number(process.env.STEPS_PER_RUN || 2)));
+const ARCADE_BASE_URL = (process.env.ARCADE_BASE_URL || 'https://zerowon-arcade.cloud.run').replace(/\/$/, '');
+const STEPS_PER_RUN = Math.max(1, Math.min(12, Number(process.env.STEPS_PER_RUN || 8)));
+const MAX_PROJECTS_PER_RUN = Math.max(1, Math.min(3, Number(process.env.MAX_PROJECTS_PER_RUN || 2)));
+const MAX_RUN_MS = Math.max(60_000, Math.min(300_000, Number(process.env.MAX_RUN_MS || 210_000)));
 
-function nowIso() {
-  return new Date().toISOString();
+function nowIso(offsetMs = 0) {
+  return new Date(Date.now() + offsetMs).toISOString();
 }
 
 function loadState() {
-  return JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
+  const s = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
+  if (!Array.isArray(s.studioLessons)) s.studioLessons = [];
+  return s;
 }
 
 function saveState(state) {
@@ -45,9 +46,21 @@ function saveState(state) {
   fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2) + '\n');
 }
 
+function recordGrowthLesson(state, lesson) {
+  const clean = String(lesson || '').trim().slice(0, 180);
+  if (!clean) return;
+  const list = Array.isArray(state.studioLessons) ? state.studioLessons : [];
+  if (!list.includes(clean)) {
+    list.push(clean);
+  }
+  state.studioLessons = list.slice(-12);
+}
+
 function recalcDeptScores(state) {
   for (const dept of ['game', 'utility']) {
-    const items = (state.projects || []).filter((p) => p.department === dept && (p.status === 'shipped' || p.status === 'dropped'));
+    const items = (state.projects || []).filter(
+      (p) => p.department === dept && (p.status === 'shipped' || p.status === 'dropped')
+    );
     const shipped = items.filter((p) => p.status === 'shipped');
     const dropped = items.filter((p) => p.status === 'dropped');
     const avgQaScore = items.length
@@ -87,7 +100,7 @@ function setAgentStatus(state, agentId, statusText, deltaWarning = 0) {
   }
 }
 
-function makeStudioPatch(state, providerName) {
+function makeStudioPatch(state, providerLabel) {
   return {
     studioName: state.studioName,
     tagline: state.tagline,
@@ -102,7 +115,7 @@ function makeStudioPatch(state, providerName) {
     shippedCount: state.shippedCount,
     droppedCount: state.droppedCount,
     totalRejections: state.totalRejections,
-    llmProviderActive: providerName || state.llmProviderActive,
+    llmProviderActive: String(providerLabel || state.llmProviderActive || '').slice(0, 80),
     githubRepoUrl: `https://github.com/${GITHUB_REPO}`,
     arcadeBaseUrl: ARCADE_BASE_URL,
     telegramConnected: isTelegramConfigured(),
@@ -121,6 +134,82 @@ function pickNextDepartment(state, agendaDirective) {
   return state.lastDepartment === 'game' ? 'utility' : 'game';
 }
 
+function buildDebateEvents(draft, qaResult) {
+  const debate = qaResult.debate;
+  if (!debate) return [];
+  const out = [];
+  const baseTime = Date.now();
+
+  // Round 1: Hostile Cross-Vendor QA Prosecutor Attack
+  const p = debate.prosecutor;
+  if (p) {
+    const attackLines = (p.attacks || [])
+      .map((a) => `• [${a.severity}] ${a.point}${a.evidence ? ` (${a.evidence})` : ''}`)
+      .join(' | ');
+    out.push({
+      projectId: draft.slug,
+      projectTitle: draft.title,
+      department: draft.department,
+      agentId: 'qa-tera',
+      agentName: `QA 테라 · ${p.badge}`.slice(0, 60),
+      agentRole: '1R 타사 AI 적대적 감사',
+      eventType: 'qa_reject',
+      severity: p.score >= 80 ? 'info' : 'warn',
+      message: `[1R 타사 AI 공격 · ${p.score}점] "${draft.title}" ${draft.attempt}차 레드팀 감사 개시`,
+      detail: `${p.statement}${attackLines ? `\n공격 논점: ${attackLines}` : ''}`.slice(0, 1450),
+      score: p.score,
+      createdAt: new Date(baseTime).toISOString(),
+    });
+  }
+
+  // Round 2: Builder Counter-Rebuttal
+  const r = debate.rebuttal;
+  if (r) {
+    const respLines = (r.responses || [])
+      .map((item) => `#${item.attackId} [${item.stance}] ${item.argument}`)
+      .join(' | ');
+    out.push({
+      projectId: draft.slug,
+      projectTitle: draft.title,
+      department: draft.department,
+      agentId: 'dev-minsu',
+      agentName: `리드개발 민수 · ${r.badge}`.slice(0, 60),
+      agentRole: '2R 개발자 AI 정면 반박',
+      eventType: 'coding',
+      severity: 'info',
+      message: `[2R 개발자 반박] "${draft.title}" 테라 지적에 코드 근거로 변론 제출`,
+      detail: `${r.statement}${respLines ? `\n세부 변론: ${respLines}` : ''}${r.proposedFixPlan ? `\n개선안: ${r.proposedFixPlan}` : ''}`.slice(0, 1450),
+      score: 0,
+      createdAt: new Date(baseTime + 1000).toISOString(),
+    });
+  }
+
+  // Round 3: Cross-AI Judge Final Ruling + Growth Lesson
+  const j = debate.judge;
+  if (j) {
+    const sustainedStr = j.sustained?.length ? `채택(테라 승): ${j.sustained.join(' / ')}` : '';
+    const overruledStr = j.overruled?.length ? `기각(민수 반박 승): ${j.overruled.join(' / ')}` : '';
+    const lessonStr = j.growthLesson ? `사내 성장 교훈: ${j.growthLesson}` : '';
+    const parts = [j.verdictSummary, sustainedStr, overruledStr, lessonStr].filter(Boolean).join('\n');
+    out.push({
+      projectId: draft.slug,
+      projectTitle: draft.title,
+      department: draft.department,
+      agentId: 'cd-sora',
+      agentName: `심판위원장 소라 · ${j.badge}`.slice(0, 60),
+      agentRole: '3R 크로스-AI 최종 판결',
+      eventType: qaResult.passed ? 'qa_pass' : 'qa_reject',
+      severity: qaResult.passed ? 'success' : 'warn',
+      message: `[3R 최종 선고 · ${qaResult.score}점 ${qaResult.passed ? '승인' : '반려'}] ${debate.panelLabel}`,
+      detail: parts.slice(0, 1450),
+      score: qaResult.score,
+      createdAt: new Date(baseTime + 2000).toISOString(),
+    });
+  }
+
+  return out;
+}
+
 async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
   const ackDirectives = [];
   const events = [];
@@ -131,7 +220,11 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
     state.activeDraft.qaFeedback = `[이사회 의장 직권 반려]: ${forceRejectDir.instruction}`;
     state.activeDraft.stage = 'REWORKING';
     state.currentStage = 'REWORKING';
-    ackDirectives.push({ id: forceRejectDir.id, status: 'applied', responseNote: '현재 진행 프로젝트를 강제 재작업 단계로 반려했습니다.' });
+    ackDirectives.push({
+      id: forceRejectDir.id,
+      status: 'applied',
+      responseNote: '현재 진행 프로젝트를 강제 재작업 단계로 반려했습니다.',
+    });
     events.push({
       projectId: state.activeDraft.slug,
       projectTitle: state.activeDraft.title,
@@ -145,7 +238,6 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       detail: forceRejectDir.instruction,
       score: 0,
     });
-    // remove consumed directive from local queue
     const idx = pendingDirectives.indexOf(forceRejectDir);
     if (idx !== -1) pendingDirectives.splice(idx, 1);
   }
@@ -155,19 +247,18 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
     const agendaDir = pendingDirectives.find((d) => d.type === 'new_agenda');
     const forceRunDir = pendingDirectives.find((d) => d.type === 'force_run');
     const department = pickNextDepartment(state, agendaDir);
-    const catalog = [
-      ...(state.projects || []),
-      ...((remoteCtx && remoteCtx.recentProjects) || []),
-    ];
+    const catalog = [...(state.projects || []), ...((remoteCtx && remoteCtx.recentProjects) || [])];
 
-    console.log(`[ZeroWon Engine] Stage IDEATING (${department})...`);
-    const { spec, provider } = await runIdeationAndDesign(llm, {
+    const nextCycle = (state.cycleCount || 0) + 1;
+    console.log(`[ZeroWon Engine] Stage IDEATING (cycle #${nextCycle}, ${department})...`);
+    const { spec, provider, badge } = await runIdeationAndDesign(llm, {
       department,
       recentProjects: catalog,
       chairmanAgenda: agendaDir?.instruction || '',
+      cycleCount: nextCycle,
+      studioLessons: state.studioLessons || [],
     });
 
-    // Guarantee unique slug
     let uniqueSlug = spec.slug;
     const existingSlugs = new Set(catalog.map((p) => p.slug));
     if (existingSlugs.has(uniqueSlug)) {
@@ -175,12 +266,12 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
     }
     spec.slug = uniqueSlug;
 
-    state.cycleCount = (state.cycleCount || 0) + 1;
+    state.cycleCount = nextCycle;
     state.lastDepartment = department;
     state.status = 'running';
     state.currentStage = 'CODING';
     state.activeAgent = '리드개발 민수';
-    state.llmProviderActive = provider;
+    state.llmProviderActive = llm.getPanelSummary();
     state.activeDraft = {
       ...spec,
       department,
@@ -189,17 +280,19 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       attempt: 1,
       maxAttempts: 3,
       qaScore: 0,
-      qaSummary: '1차 개발 진행 중',
+      qaSummary: `1차 개발 진행 중 (기획: ${badge})`,
       qaChecks: {},
       rejectionHistory: [],
       qaFeedback: '',
       createdAt: nowIso(),
-      llmUsed: provider,
+      llmUsed: badge || provider,
+      builderProvider: '',
+      builderVendor: '',
     };
 
-    setAgentStatus(state, 'pm-jihoon', `"${spec.title}" 기획 승인 및 배정 완료`);
+    setAgentStatus(state, 'pm-jihoon', `"${spec.title}" 기획 승인 (${badge})`);
     setAgentStatus(state, 'cd-sora', `Anti-Slop 통과 컨셉 확정 (${spec.title})`);
-    setAgentStatus(state, 'dev-minsu', `"${spec.title}" 모바일 터치 1차 구현 대기`);
+    setAgentStatus(state, 'dev-minsu', `"${spec.title}" 모바일 터치 1차 구현 착수`);
 
     if (agendaDir) {
       ackDirectives.push({
@@ -216,25 +309,23 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       if (idx !== -1) pendingDirectives.splice(idx, 1);
     }
 
-    events.push(
-      {
-        projectId: spec.slug,
-        projectTitle: spec.title,
-        department,
-        agentId: 'pm-jihoon',
-        agentName: 'PM 지훈',
-        agentRole: '총괄 PM',
-        eventType: 'ideation',
-        severity: 'info',
-        message: `[사이클 #${state.cycleCount}] 신규 프로젝트 "${spec.title}" 착수 (${department === 'game' ? '게임 팀' : '유틸 팀'})`,
-        detail: `${spec.pmNote} / ${spec.cdNote}`,
-        score: 0,
-      }
-    );
+    events.push({
+      projectId: spec.slug,
+      projectTitle: spec.title,
+      department,
+      agentId: 'pm-jihoon',
+      agentName: `PM 지훈 · ${badge}`.slice(0, 60),
+      agentRole: '총괄 PM',
+      eventType: 'ideation',
+      severity: 'info',
+      message: `[사이클 #${state.cycleCount}] 신규 프로젝트 "${spec.title}" 착수 (${department === 'game' ? '게임 팀' : '유틸 팀'})`,
+      detail: `${spec.pmNote} / ${spec.cdNote}`,
+      score: 0,
+    });
 
     saveState(state);
     await pushStudioSync({
-      studioPatch: makeStudioPatch(state, provider),
+      studioPatch: makeStudioPatch(state, llm.getPanelSummary()),
       project: state.activeDraft,
       events,
       ackDirectives,
@@ -249,12 +340,13 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
     const previousHtml = fs.existsSync(prevHtmlPath) ? fs.readFileSync(prevHtmlPath, 'utf8') : '';
 
     console.log(`[ZeroWon Engine] Stage ${state.currentStage} (${draft.slug}, attempt ${draft.attempt}/3)...`);
-    const { html, provider } = await runLeadDevCoding(llm, {
+    const { html, provider, vendor, badge } = await runLeadDevCoding(llm, {
       department: draft.department,
       spec: draft,
       attempt: draft.attempt,
       previousHtml,
       qaFeedback: draft.qaFeedback,
+      studioLessons: state.studioLessons || [],
     });
 
     const draftAppDir = path.join(DRAFT_DIR, draft.slug);
@@ -263,30 +355,35 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
 
     draft.status = 'qa_testing';
     draft.stageIndex = 3;
-    draft.llmUsed = provider;
+    draft.builderProvider = provider;
+    draft.builderVendor = vendor;
+    draft.llmUsed = badge || provider;
     state.currentStage = 'QA_TESTING';
-    state.activeAgent = '까칠한 QA 테라';
-    state.llmProviderActive = provider;
-    setAgentStatus(state, 'dev-minsu', `"${draft.title}" ${draft.attempt}차 빌드 제출 완료`);
-    setAgentStatus(state, 'qa-tera', `"${draft.title}" 390×844 실구동 검수 대기`);
+    state.activeAgent = '까칠한 QA 테라 (크로스-AI 위원회)';
+    state.llmProviderActive = llm.getPanelSummary();
+    setAgentStatus(state, 'dev-minsu', `"${draft.title}" ${draft.attempt}차 빌드 제출 (${badge})`);
+    setAgentStatus(state, 'qa-tera', `"${draft.title}" 타사 AI 교차 검수·토론 개시`);
 
     events.push({
       projectId: draft.slug,
       projectTitle: draft.title,
       department: draft.department,
       agentId: 'dev-minsu',
-      agentName: '리드개발 민수',
+      agentName: `리드개발 민수 · ${badge}`.slice(0, 60),
       agentRole: '풀스택·게임 개발자',
       eventType: 'coding',
       severity: 'info',
-      message: `[${draft.attempt}차 빌드 제출] "${draft.title}" 단일 모바일 웹앱 구현 완료 (${Math.round(Buffer.byteLength(html) / 1024)}KB)`,
-      detail: draft.attempt > 1 ? 'QA 반려 지적 사항을 반영해 재작성했습니다. 재검수 요청합니다.' : '터치 퍼스트 레이아웃과 WebAudio 합성 로직 구현 완료.',
+      message: `[${draft.attempt}차 빌드 제출] "${draft.title}" 구현 완료 (${Math.round(Buffer.byteLength(html) / 1024)}KB)`,
+      detail:
+        draft.attempt > 1
+          ? '직전 크로스-AI 공방 최종 수정 명령을 반영해 재작성했습니다. 재토론·재검수를 요청합니다.'
+          : '터치 퍼스트 레이아웃과 WebAudio 합성 로직 구현 완료. 타사 AI 레드팀 검수를 요청합니다.',
       score: 0,
     });
 
     saveState(state);
     await pushStudioSync({
-      studioPatch: makeStudioPatch(state, provider),
+      studioPatch: makeStudioPatch(state, llm.getPanelSummary()),
       project: draft,
       events,
       ackDirectives,
@@ -294,7 +391,7 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
     return { continued: true, finishedProject: false };
   }
 
-  // STAGE 3: QA_TESTING -> Real Playwright Mobile QA + QA 테라 100-pt grading -> SHIP or REJECT or 3-STRIKE DROP
+  // STAGE 3: QA_TESTING -> Playwright Mobile QA + 3-Round Cross-AI Debate -> SHIP or REJECT or 3-STRIKE DROP
   if (state.currentStage === 'QA_TESTING') {
     const draft = state.activeDraft;
     const draftAppDir = path.join(DRAFT_DIR, draft.slug);
@@ -308,7 +405,7 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
     const html = fs.readFileSync(indexPath, 'utf8');
     const screenshotPath = path.join(draftAppDir, 'screenshot.png');
 
-    console.log(`[ZeroWon Engine] Running Playwright Mobile QA on ${draft.slug} (attempt ${draft.attempt}/3)...`);
+    console.log(`[ZeroWon Engine] Running Playwright Mobile QA + Cross-AI Debate on ${draft.slug} (attempt ${draft.attempt}/3)...`);
     const playwrightReport = await runMobilePlaywrightQa({ appDir: draftAppDir, screenshotPath });
 
     const qaResult = await runQaReview(llm, {
@@ -317,17 +414,27 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       html,
       playwrightReport,
       attempt: draft.attempt,
+      builderProvider: draft.builderProvider || draft.llmUsed,
+      builderVendor: draft.builderVendor || '',
+      recentProjects: state.projects || [],
     });
+
+    if (qaResult.growthLesson) {
+      recordGrowthLesson(state, qaResult.growthLesson);
+    }
 
     draft.qaScore = qaResult.score;
     draft.qaSummary = qaResult.summary;
     draft.qaChecks = qaResult.qaChecks;
-    draft.llmUsed = qaResult.provider;
-    state.llmProviderActive = qaResult.provider;
+    draft.llmUsed = qaResult.panelLabel || qaResult.provider;
+    state.llmProviderActive = llm.getPanelSummary();
 
-    // CASE A: QA PASS (>= 80) -> SHIP TO ARCADE + TELEGRAM!
+    const debateEvents = buildDebateEvents(draft, qaResult);
+    events.push(...debateEvents);
+
+    // CASE A: QA PASS (>= 80) -> SHIP TO ARCADE + PROMOTION!
     if (qaResult.passed) {
-      console.log(`[ZeroWon Engine] QA PASSED (${qaResult.score}/100)! Shipping ${draft.slug}...`);
+      console.log(`[ZeroWon Engine] CROSS-AI QA PASSED (${qaResult.score}/100)! Shipping ${draft.slug}...`);
       const mkt = await runMarketingCopy(llm, {
         department: draft.department,
         spec: draft,
@@ -372,13 +479,11 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       state.activeAgent = '마케터 유나';
       recalcDeptScores(state);
 
-      setAgentStatus(state, 'qa-tera', `"${shippedProject.title}" ${qaResult.score}점 출시 승인`);
+      setAgentStatus(state, 'qa-tera', `"${shippedProject.title}" 크로스-AI ${qaResult.score}점 통과`);
       setAgentStatus(state, 'mkt-yuna', `"${shippedProject.title}" 아케이드 등재 및 브리핑 완료`);
 
-      // Rebuild static GitHub Pages arcade
       rebuildArcadeSite();
 
-      // Multi-channel official brand promotion (Telegram + Bluesky + Mastodon + Dev.to)
       const finalScreenshot = fs.existsSync(path.join(finalAppDir, 'screenshot.png'))
         ? path.join(finalAppDir, 'screenshot.png')
         : '';
@@ -403,36 +508,21 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       const publishedChannels = [...(tgSent ? ['Telegram'] : []), ...(promoRes?.published || [])];
       const channelNote = publishedChannels.length ? ` (자동 홍보: ${publishedChannels.join(', ')})` : '';
 
-      events.push(
-        {
-          projectId: shippedProject.slug,
-          projectTitle: shippedProject.title,
-          department: shippedProject.department,
-          agentId: 'qa-tera',
-          agentName: '까칠한 QA 테라',
-          agentRole: '품질보증·레드팀',
-          eventType: 'qa_pass',
-          severity: 'success',
-          message: `[출시 승인 · ${qaResult.score}점] "${shippedProject.title}" ${draft.attempt}차 실구동 검수 통과!`,
-          detail: qaResult.summary,
-          score: qaResult.score,
-        },
-        {
-          projectId: shippedProject.slug,
-          projectTitle: shippedProject.title,
-          department: shippedProject.department,
-          agentId: 'mkt-yuna',
-          agentName: '마케터 유나',
-          agentRole: '그로스 마케터',
-          eventType: 'shipped',
-          severity: 'success',
-          message: `[정식 출시] ${mkt.headline}${channelNote}`,
-          detail: mkt.marketingCopy,
-          score: qaResult.score,
-        }
-      );
+      events.push({
+        projectId: shippedProject.slug,
+        projectTitle: shippedProject.title,
+        department: shippedProject.department,
+        agentId: 'mkt-yuna',
+        agentName: '마케터 유나',
+        agentRole: '그로스 마케터',
+        eventType: 'shipped',
+        severity: 'success',
+        message: `[정식 출시 · ${qaResult.score}점] ${mkt.headline}${channelNote}`,
+        detail: mkt.marketingCopy,
+        score: qaResult.score,
+        createdAt: nowIso(3500),
+      });
 
-      // Periodic Weekly/Milestone HR Review every 5 completed projects
       let report = null;
       const totalDone = (state.shippedCount || 0) + (state.droppedCount || 0);
       if (totalDone > 0 && totalDone % 5 === 0) {
@@ -452,7 +542,7 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
           rootCauses: review.rootCauses,
           actionItems: review.actionItems,
           verdict: review.verdict,
-          createdAt: nowIso(),
+          createdAt: nowIso(4000),
         };
         events.push({
           projectId: '',
@@ -466,19 +556,20 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
           message: `[정기 인사평가 발행] ${review.title}`,
           detail: review.verdict,
           score: 0,
+          createdAt: nowIso(4500),
         });
       }
 
       fs.rmSync(draftAppDir, { recursive: true, force: true });
       saveState(state);
       await pushStudioSync({
-        studioPatch: makeStudioPatch(state, qaResult.provider),
+        studioPatch: makeStudioPatch(state, llm.getPanelSummary()),
         project: shippedProject,
         events,
         report,
         ackDirectives,
       });
-      return { continued: false, finishedProject: true };
+      return { continued: true, finishedProject: true };
     }
 
     // CASE B: QA REJECT (< 80)
@@ -487,40 +578,42 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       attempt: draft.attempt,
       score: qaResult.score,
       critique: qaResult.critique || qaResult.summary,
-      reviewer: '까칠한 QA 테라',
+      reviewer: qaResult.debate?.panelLabel ? `크로스-AI (${qaResult.debate.panelLabel})`.slice(0, 60) : '까칠한 QA 테라',
       at: nowIso(),
     };
     draft.rejectionHistory = [...(draft.rejectionHistory || []), rejEntry];
-    draft.qaFeedback = `${qaResult.summary}\n수정 명령: ${qaResult.critique}`;
+    draft.qaFeedback = `${qaResult.summary}\n최종 수정 명령: ${qaResult.critique}`;
 
-    // Subcase B1: Still has rework attempts left (attempt < 3)
     if (draft.attempt < 3) {
-      console.log(`[ZeroWon Engine] QA REJECTED (${qaResult.score}/100, attempt ${draft.attempt}/3) -> Rework!`);
+      console.log(`[ZeroWon Engine] CROSS-AI QA REJECTED (${qaResult.score}/100, attempt ${draft.attempt}/3) -> Rework!`);
       draft.attempt += 1;
       draft.status = 'reworking';
       draft.stageIndex = 4;
       state.currentStage = 'REWORKING';
       state.activeAgent = '리드개발 민수';
-      setAgentStatus(state, 'qa-tera', `"${draft.title}" ${qaResult.score}점 반려 (${draft.attempt - 1}차)`);
-      setAgentStatus(state, 'dev-minsu', `"${draft.title}" 반려 지적사항 긴급 리팩토링 착수`);
+      setAgentStatus(state, 'qa-tera', `"${draft.title}" 크로스-AI ${qaResult.score}점 반려 (${draft.attempt - 1}차)`);
+      setAgentStatus(state, 'dev-minsu', `"${draft.title}" 심판 최종 수정 명령 반영 착수`);
 
-      events.push({
-        projectId: draft.slug,
-        projectTitle: draft.title,
-        department: draft.department,
-        agentId: 'qa-tera',
-        agentName: '까칠한 QA 테라',
-        agentRole: '품질보증·레드팀',
-        eventType: 'qa_reject',
-        severity: 'warn',
-        message: `[${draft.attempt - 1}차 반려 · ${qaResult.score}점] "${draft.title}" 기준(80점) 미달 — 재수정 명령`,
-        detail: qaResult.critique,
-        score: qaResult.score,
-      });
+      if (!debateEvents.length) {
+        events.push({
+          projectId: draft.slug,
+          projectTitle: draft.title,
+          department: draft.department,
+          agentId: 'qa-tera',
+          agentName: '까칠한 QA 테라',
+          agentRole: '품질보증·레드팀',
+          eventType: 'qa_reject',
+          severity: 'warn',
+          message: `[${draft.attempt - 1}차 반려 · ${qaResult.score}점] "${draft.title}" 기준(80점) 미달 — 재수정 명령`,
+          detail: qaResult.critique,
+          score: qaResult.score,
+          createdAt: nowIso(3000),
+        });
+      }
 
       saveState(state);
       await pushStudioSync({
-        studioPatch: makeStudioPatch(state, qaResult.provider),
+        studioPatch: makeStudioPatch(state, llm.getPanelSummary()),
         project: draft,
         events,
         ackDirectives,
@@ -558,7 +651,7 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
     recalcDeptScores(state);
 
     setAgentStatus(state, 'dev-minsu', `"${droppedProject.title}" 3진 아웃 폐기 (경고 +1)`, 1);
-    setAgentStatus(state, 'qa-tera', `"${droppedProject.title}" 3회 반려로 공식 폐기 집행`);
+    setAgentStatus(state, 'qa-tera', `"${droppedProject.title}" 크로스-AI 3회 반려 공식 폐기`);
 
     const reportDoc = {
       id: `pm-${droppedProject.slug}`,
@@ -570,18 +663,12 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       rootCauses: pmReport.rootCauses,
       actionItems: pmReport.actionItems,
       verdict: pmReport.verdict,
-      createdAt: nowIso(),
+      createdAt: nowIso(3000),
     };
 
     const [tgDropSent, pmPromoRes] = await Promise.all([
-      notifyTelegramDrop({
-        project: droppedProject,
-        postMortem: pmReport,
-      }),
-      promotePostMortem({
-        project: droppedProject,
-        postMortem: pmReport,
-      }),
+      notifyTelegramDrop({ project: droppedProject, postMortem: pmReport }),
+      promotePostMortem({ project: droppedProject, postMortem: pmReport }),
     ]);
     const dropChannels = [...(tgDropSent ? ['Telegram'] : []), ...(pmPromoRes?.published || [])];
     const dropNote = dropChannels.length ? ` (부검 발행: ${dropChannels.join(', ')})` : '';
@@ -598,28 +685,29 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       message: `[3진 아웃 공식 폐기 · ${qaResult.score}점] "${droppedProject.title}" 드랍 — 부검 리포트 발행${dropNote}`,
       detail: pmReport.verdict,
       score: qaResult.score,
+      createdAt: nowIso(3500),
     });
 
     fs.rmSync(draftAppDir, { recursive: true, force: true });
     saveState(state);
     await pushStudioSync({
-      studioPatch: makeStudioPatch(state, qaResult.provider),
+      studioPatch: makeStudioPatch(state, llm.getPanelSummary()),
       project: droppedProject,
       events,
       report: reportDoc,
       ackDirectives,
     });
-    return { continued: false, finishedProject: true };
+    return { continued: true, finishedProject: true };
   }
 
   return { continued: false, finishedProject: false };
 }
 
 async function main() {
+  const startedAt = Date.now();
   const state = loadState();
   const llm = createLlmRouter();
 
-  // Pull live status + Chairman directives from Cloud Run / Firestore
   const remoteCtx = await pullStudioContext();
   const pendingDirectives = [...(remoteCtx?.pendingDirectives || [])];
 
@@ -638,23 +726,30 @@ async function main() {
   }
 
   if (!llm.hasKeys()) {
-    console.log('[ZeroWon Engine] No free LLM API keys configured yet. Entering waiting_for_keys gracefully.');
+    console.log('[ZeroWon Engine] No AI API keys configured yet. Entering waiting_for_keys gracefully.');
     state.status = 'waiting_for_keys';
     state.llmProviderActive = '무료 API 키 연결 대기중 (GitHub Secrets 설정 필요)';
     saveState(state);
-    await pushStudioSync({
-      studioPatch: makeStudioPatch(state, state.llmProviderActive),
-    });
+    await pushStudioSync({ studioPatch: makeStudioPatch(state, state.llmProviderActive) });
     return;
   }
 
   try {
     state.status = 'running';
+    let finishedCount = 0;
     for (let i = 0; i < STEPS_PER_RUN; i++) {
+      if (Date.now() - startedAt > MAX_RUN_MS) {
+        console.log('[ZeroWon Engine] Run wall-clock budget reached cleanly; handing off to next relay.');
+        break;
+      }
       const outcome = await runSingleStep(state, llm, remoteCtx, pendingDirectives);
-      if (!outcome.continued || outcome.finishedProject) break;
+      if (outcome.finishedProject) {
+        finishedCount += 1;
+        if (finishedCount >= MAX_PROJECTS_PER_RUN) break;
+      }
+      if (!outcome.continued) break;
     }
-    console.log('[ZeroWon Engine] Relay run completed cleanly.');
+    console.log(`[ZeroWon Engine] Relay run completed cleanly (finishedProjects=${finishedCount}).`);
   } catch (err) {
     if (err instanceof NoApiKeyError) {
       state.status = 'waiting_for_keys';
@@ -663,9 +758,9 @@ async function main() {
       return;
     }
     if (err instanceof AllProvidersRateLimitedError) {
-      console.warn('[ZeroWon Engine] All free LLM providers rate-limited; entering graceful cooldown.');
+      console.warn('[ZeroWon Engine] All AI providers rate-limited; entering graceful cooldown.');
       state.status = 'cooldown';
-      state.llmProviderActive = '무료 한도 쿨다운 (다음 20분 릴레이 자동 재개)';
+      state.llmProviderActive = '무료 한도 쿨다운 (다음 릴레이 자동 재개)';
       saveState(state);
       await pushStudioSync({
         studioPatch: makeStudioPatch(state, state.llmProviderActive),
@@ -679,7 +774,7 @@ async function main() {
             agentRole: '시스템',
             eventType: 'system',
             severity: 'warn',
-            message: '무료 AI API 일시 한도 도달 — 안전 쿨다운 모드 진입 (다음 20분 릴레이 자동 재개)',
+            message: '무료 AI API 일시 한도 도달 — 안전 쿨다운 모드 진입 (다음 릴레이 자동 재개)',
             detail: err.message,
             score: 0,
           },
@@ -699,7 +794,7 @@ async function main() {
           agentRole: '시스템',
           eventType: 'system',
           severity: 'danger',
-          message: `작업 릴레이 중 예외 발생 — 다음 릴레이에서 자동 복구 시도`,
+          message: '작업 릴레이 중 예외 발생 — 다음 릴레이에서 자동 복구 시도',
           detail: String(err?.message || err).slice(0, 500),
           score: 0,
         },

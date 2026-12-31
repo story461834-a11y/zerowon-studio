@@ -16,10 +16,14 @@ const SECURITY_RULES = [
   { id: 'form_action_external', pattern: /<form[^>]+action=/i, message: '외부 폼 전송(form action) 금지' },
 ];
 
+const SAFE_XML_NAMESPACES_RE = /https?:\/\/www\.w3\.org\/(?:2000\/svg|1999\/xlink|1999\/xhtml)\b/gi;
+
 export function scanHtmlSecurity(html) {
   const violations = [];
+  const sanitizedForUrlScan = String(html || '').replace(SAFE_XML_NAMESPACES_RE, '');
   for (const rule of SECURITY_RULES) {
-    if (rule.pattern.test(html)) {
+    const target = rule.id === 'external_url' ? sanitizedForUrlScan : html;
+    if (rule.pattern.test(target)) {
       violations.push({ id: rule.id, message: rule.message });
     }
   }
