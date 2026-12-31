@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+<meta charset="UTF-8">
+<title>빛 파동 드로우</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
+#canvas{position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+button{min-height:48px;padding:0 24px;background:#1e90ff;color:#fff;border:none;border-radius:8px;font-size:18px;cursor:pointer;pointer-events:auto}
+#sliderPanel{position:absolute;bottom:0;left:0;width:100%;background:rgba(20,20,20,.9);color:#fff;padding:12px;box-sizing:border-box;display:none;pointer-events:auto}
+.slider{display:flex;align-items:center;margin:8px 0}
+.slider label{flex:0 0 80px}
+.slider input{flex:1}
+#audioBtn{position:absolute;top:12px;right:12px;background:#444;padding:0 12px}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="ui"><button id="startBtn">시작</button></div>
+<div id="sliderPanel">
+  <div class="slider"><label for="speed">속도</label><input type="range" id="speed" min="0.5" max="3" step="0.1" value="1"></div>
+  <div class="slider"><label for="amp">진폭</label><input type="range" id="amp" min="0.5" max="3" step="0.1" value="1"></div>
+</div>
+<button id="audioBtn">음소거</button>
+<script>
+(() => {
+  const c=document.getElementById('canvas'), ctx=c.getContext('2d');
+  const startBtn=document.getElementById('startBtn'), ui=document.getElementById('ui');
+  const spdS=document.getElementById('speed'), ampS=document.getElementById('amp');
+  const sliderPanel=document.getElementById('sliderPanel'), audioBtn=document.getElementById('audioBtn');
+
+  let w,h,dpr;
+  const resize=()=>{dpr=window.devicePixelRatio||1;w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr)};
+  resize();addEventListener('resize',resize);
+
+  let drawing=false, pts=[], prog=0, wave=false, longTimer=null, pressure=0.5;
+  let audioCtx=null, osc=null, gain=null, filter=null, muted=true;
+
+  const initAudio=()=>{try{audioCtx=new (AudioContext||webkitAudioContext)()}catch(e){};if(!audioCtx)return;
+    osc=audioCtx.createOscillator();gain=audioCtx.createGain();filter=audioCtx.createBiquadFilter();
+    filter.type='lowpass';osc.type='sine';osc.frequency.value=220;gain.gain.value=0;
+    osc.connect(filter).connect(gain).connect(audioCtx.destination);osc.start()
+  };
+  const updAudio=()=>{if(!audioCtx)return;
+    const amp=+ampS.value, spd=+spdS.value;
+    osc.frequency.value=200+spd*100;
+    filter.frequency.value=300+pressure*1200;
+    gain.gain.value=muted?0:amp*0.2
+  };
+
+  const startDraw=e=>{if(!audioCtx){initAudio();audioCtx.resume()};drawing=true;wave=false;pts=[];
+    const r=c.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    pts.push({x,y});ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#fff';
+    ctx.beginPath();ctx.moveTo(x,y);pressure=e.pressure||0.5;updAudio()
+  };
+  const moveDraw=e=>{if(!drawing)return;
+    const r=c.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    pts.push({x,y});ctx.lineTo(x,y);ctx.stroke();pressure=e.pressure||pressure;updAudio()
+  };
+  const endDraw=()=>{if(!drawing)return;drawing=false;if(pts.length<2)return;
+    prog=0;wave=true;updAudio();requestAnimationFrame(animate)
+  };
+
+  const dist=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+  const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+
+  const particles=[];
+  const spawn=(x,y)=>{const a=Math.random()*2*Math.PI,s=Math.random()*2+0.5;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:60})};
+
+  const animate=()=>{if(!wave)return;
+    ctx.clearRect(0,0,w,h);
+    // path
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=2;
+    const grad=ctx.createLinearGradient(0,0,w,0);
+    grad.addColorStop(0,'#00f');grad.addColorStop(1,'#a0f');
+    ctx.strokeStyle=grad;ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+    for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+    ctx.stroke();
+    // wave front
+    const total=pts.reduce((s,p,i)=>i?s+dist(p,pts[i-1]):s,0);
+    prog+=(+spdS.value)*2;
+    let traveled=0, front=pts[pts.length-1];
+    for(let i=1;i<pts.length;i++){
+      const seg=dist(pts[i-1],pts[i]);
+      if(traveled+seg>=prog){const t=(prog-traveled)/seg;front=lerp(pts[i-1],pts[i],t);break}
+      traveled+=seg
+    }
+    const rad=20*+ampS.value;
+    const rg=ctx.createRadialGradient(front.x,front.y,0,front.x,front.y,rad);
+    rg.addColorStop(0,'rgba(0,255,255,.8)');rg.addColorStop(1,'rgba(0,0,255,0)');
+    ctx.fillStyle=rg;ctx.beginPath();ctx.arc(front.x,front.y,rad,0,2*Math.PI);ctx.fill();
+    spawn(front.x,front.y);
+    // particles
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.life--;
+      ctx.fillStyle=`rgba(255,255,255,${p.life/60})`;
+      ctx.beginPath();ctx.arc(p.x,p.y,2,0,2*Math.PI);ctx.fill();
+      if(p.life<=0)particles.splice(i,1)
+    }
+    if(prog>total){wave=false}else requestAnimationFrame(animate)
+  };
+
+  const startLong=e=>{if(!wave)return;longTimer=setTimeout(()=>{sliderPanel.style.display='block'},500)};
+  const cancelLong=()=>{clearTimeout(longTimer)};
+  const hideSliders=()=>{sliderPanel.style.display='none'};
+
+  const tapReset=()=>{if(wave){wave=false;ctx.clearRect(0,0,w,h);pts=[];particles.length=0;hideSliders()}}
+  // demo start visual
+  const demo=()=>{ctx.clearRect(0,0,w,h);ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(0,0,w,h);
+    const t=Date.now()%2000/2000;const x=w*t, y=h/2+Math.sin(t*2*Math.PI)*h*0.2;
+    ctx.strokeStyle='#0ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,h/2);ctx.quadraticCurveTo(x,y,w,h/2);ctx.stroke();
+    if(!wave)requestAnimationFrame(demo)
+  };
+  demo();
+
+  c.addEventListener('pointerdown',e=>{if(!drawing){startDraw(e);startLong(e)}})
+  c.addEventListener('pointermove',e=>{moveDraw(e)})
+  c.addEventListener('pointerup',()=>{endDraw();cancelLong()})
+  c.addEventListener('pointercancel',cancelLong);
+  c.addEventListener('pointerout',cancelLong);
+  c.addEventListener('pointerleave',cancelLong);
+  c.addEventListener('click',tapReset);
+
+  startBtn.addEventListener('click',()=>{ui.style.display='none'});
+  spdS.addEventListener('input',updAudio);
+  ampS.addEventListener('input',updAudio);
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#sliderPanel'))hideSliders()});
+  audioBtn.addEventListener('click',()=>{muted=!muted;audioBtn.textContent=muted?'음소거':'음소리';updAudio()});
+})();
+</script>
+
+<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
+<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+</body>
+</html>
