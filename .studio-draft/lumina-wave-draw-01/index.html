@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>빛 파동 드로우</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;font-family:sans-serif;-webkit-tap-highlight-color:transparent;}
+#canvas{position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none;}
+#uiOverlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+#startBtn{min-height:48px;padding:0 24px;background:#1e90ff;color:#fff;border:none;border-radius:8px;font-size:18px;pointer-events:auto;cursor:pointer;}
+#sliderPanel{position:absolute;bottom:0;left:0;width:100%;background:rgba(20,20,20,0.9);color:#fff;padding:12px;box-sizing:border-box;display:none;pointer-events:auto;}
+.sliderGroup{display:flex;align-items:center;margin:8px 0;}
+.sliderGroup label{flex:0 0 80px;}
+.sliderGroup input{flex:1;}
+#audioBtn{position:absolute;top:12px;right:12px;min-height:48px;padding:0 12px;background:#444;color:#fff;border:none;border-radius:8px;pointer-events:auto;cursor:pointer;}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="uiOverlay">
+    <button id="startBtn">시작</button>
+</div>
+<div id="sliderPanel">
+    <div class="sliderGroup">
+        <label for="speedSlider">속도</label>
+        <input type="range" id="speedSlider" min="0.5" max="3" step="0.1" value="1">
+    </div>
+    <div class="sliderGroup">
+        <label for="ampSlider">진폭</label>
+        <input type="range" id="ampSlider" min="0.5" max="3" step="0.1" value="1">
+    </div>
+</div>
+<button id="audioBtn">음소거</button>
+
+<script>
+(() => {
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const startBtn = document.getElementById('startBtn');
+    const sliderPanel = document.getElementById('sliderPanel');
+    const speedSlider = document.getElementById('speedSlider');
+    const ampSlider = document.getElementById('ampSlider');
+    const audioBtn = document.getElementById('audioBtn');
+
+    let width, height, dpr;
+    function resize() {
+        dpr = window.devicePixelRatio || 1;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // State
+    let drawing = false;
+    let points = [];
+    let waveProgress = 0;
+    let waveActive = false;
+    let longPressTimer = null;
+    let audioCtx = null;
+    let osc = null;
+    let gainNode = null;
+    let filterNode = null;
+    let muted = false;
+
+    // Utility
+    function distance(p1, p2) {
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        return Math.hypot(dx, dy);
+    }
+    function lerp(p1, p2, t) {
+        return { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t };
+    }
+
+    // Audio
+    function initAudio() {
+        if (audioCtx) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        osc = audioCtx.createOscillator();
+        gainNode = audioCtx.createGain();
+        filterNode = audioCtx.createBiquadFilter();
+        filterNode.type = 'lowpass';
+        osc.type = 'sine';
+        osc.connect(filterNode);
+        filterNode.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        osc.start();
+        gainNode.gain.value = 0;
+    }
+    function updateAudio() {
+        if (!audioCtx) return;
+        const speed = parseFloat(speedSlider.value);
+        const amp = parseFloat(ampSlider.value);
+        osc.frequency.setTargetAtTime(200 * speed, audioCtx.currentTime, 0.01);
+        gainNode.gain.setTargetAtTime(amp * 0.2, audioCtx.currentTime, 0.01);
+        filterNode.frequency.setTargetAtTime(800 * amp, audioCtx.currentTime, 0.01);
+    }
+    audioBtn.addEventListener('click', () => {
+        muted = !muted;
+        if (gainNode) gainNode.gain.value = muted ? 0 : parseFloat(ampSlider.value) * 0.2;
+        audioBtn.textContent = muted ? '음소거' : '음소거 해제';
+    });
+
+    // Drawing
+    function startDraw(e) {
+        if (waveActive) return;
+        if (!audioCtx) {
+            initAudio();
+            audioCtx.resume();
+        }
+        drawing = true;
+        points = [];
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left);
+        const y = (e.clientY - rect.top);
+        points.push({ x, y });
+        ctx.clearRect(0, 0, width, height);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+    }
+    function moveDraw(e) {
+        if (!drawing) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left);
+        const y = (e.clientY - rect.top);
+        points.push({ x, y });
+        ctx.lineTo(x, y);
+        ctx.stroke();
+    }
+    function endDraw() {
+        if (!drawing) return;
+        drawing = false;
+        if (points.length < 2) return;
+        waveProgress = 0;
+        waveActive = true;
+        updateAudio();
+        requestAnimationFrame(animate);
+    }
+
+    // Wave animation
+    const particles = [];
+    function spawnParticle(x, y) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 2 + 0.5;
+        particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 60
+        });
+    }
+    function animate() {
+        ctx.clearRect(0, 0, width, height);
+        // draw path
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 2;
+        const grad = ctx.createLinearGradient(0, 0, width, 0);
+        grad.addColorStop(0, '#00f');
+        grad.addColorStop(1, '#a0f');
+        ctx.strokeStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+        }
+        ctx.stroke();
+
+        // wave front
+        const totalLen = points.reduce((sum, p, i) => i ? sum + distance(p, points[i - 1]) : 0, 0);
+        const speed = parseFloat(speedSlider.value);
+        waveProgress += speed * 2; // pixels per frame
+        let traveled = 0;
+        let frontPos = points[points.length - 1];
+        for (let i = 1; i < points.length; i++) {
+            const segLen = distance(points[i - 1], points[i]);
+            if (traveled + segLen >= waveProgress) {
+                const t = (waveProgress - traveled) / segLen;
+                frontPos = lerp(points[i - 1], points[i], t);
+                break;
+            }
+            traveled += segLen;
+        }
+        // draw pulse
+        const amp = parseFloat(ampSlider.value);
+        const radius = 20 * amp;
+        const gradPulse = ctx.createRadialGradient(frontPos.x, frontPos.y, 0, frontPos.x, frontPos.y, radius);
+        gradPulse.addColorStop(0, 'rgba(0,255,255,0.8)');
+        gradPulse.addColorStop(1, 'rgba(0,0,255,0)');
+        ctx.fillStyle = gradPulse;
+        ctx.beginPath();
+        ctx.arc(frontPos.x, frontPos.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // particles
+        spawnParticle(frontPos.x, frontPos.y);
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life--;
+            const alpha = p.life / 60;
+            ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+            ctx.fillRect(p.x, p.y, 2, 2);
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // check end
+        if (waveProgress > totalLen) {
+            waveActive = false;
+        } else {
+            requestAnimationFrame(animate);
+        }
+    }
+
+    // Long press for sliders
+    function startLongPress(e) {
+        if (!waveActive) return;
+        longPressTimer = setTimeout(() => {
+            sliderPanel.style.display = 'block';
+        }, 500);
+    }
+    function cancelLongPress() {
+        clearTimeout(longPressTimer);
+    }
+    function hideSliders() {
+        sliderPanel.style.display = 'none';
+    }
+
+    // Restart on tap
+    function handleTap(e) {
+        if (waveActive) {
+            waveActive = false;
+            ctx.clearRect(0, 0, width, height);
+            points = [];
+            particles.length = 0;
+            hideSliders();
+        }
+    }
+
+    // Event listeners
+    canvas.addEventListener('pointerdown', (e) => {
+        if (drawing) return;
+        startDraw(e);
+        startLongPress(e);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+        moveDraw(e);
+    });
+    canvas.addEventListener('pointerup', (e) => {
+        endDraw();
+        cancelLongPress();
+    });
+    canvas.addEventListener('pointercancel', cancelLongPress);
+    canvas.addEventListener('pointerout', cancelLongPress);
+    canvas.addEventListener('pointerleave', cancelLongPress);
+    canvas.addEventListener('click', handleTap);
+    startBtn.addEventListener('click', () => {
+        startBtn.style.display = 'none';
+        // ready for drawing
+    });
+    speedSlider.addEventListener('input', updateAudio);
+    ampSlider.addEventListener('input', () => {
+        updateAudio();
+        if (muted && gainNode) gainNode.gain.value = 0;
+    });
+    // hide sliders when touching elsewhere
+    document.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#sliderPanel')) return;
+        hideSliders();
+    });
+
+    // Initial audio mute state
+    audioBtn.textContent = '음소거';
+})();
+</script>
+</body>
+</html>

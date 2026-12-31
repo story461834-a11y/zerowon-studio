@@ -2,18 +2,40 @@
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
   "status": "running",
-  "currentStage": "IDLE_READY",
-  "lastDepartment": "game",
+  "currentStage": "QA_TESTING",
+  "lastDepartment": "utility",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "PM 지훈",
-  "llmProviderActive": "탐색 중",
-  "cycleCount": 6,
+  "activeAgent": "까칠한 QA 테라",
+  "llmProviderActive": "groq:openai/gpt-oss-120b",
+  "cycleCount": 7,
   "shippedCount": 4,
   "droppedCount": 2,
   "totalRejections": 11,
   "lastShippedSlug": "touch-rhythm-sketch-01",
   "lastShippedTitle": "터치 리듬 스케치",
-  "activeDraft": null,
+  "activeDraft": {
+    "slug": "lumina-wave-draw-01",
+    "title": "빛 파동 드로우",
+    "tagline": "손가락으로 그린 선이 파동이 되어 사운드와 빛을 연출합니다.",
+    "concept": "사용자가 화면에 자유곡선을 그리면 그 형태를 실시간 파동 데이터로 변환해, 파동이 전파되는 동시에 색채와 입자 효과가 퍼진다. 파동 속도·진폭·필터는 터치 길게 누르기와 드래그 압력(터치 면적)으로 미세 조정 가능해, 매번 새로운 시각·청각 체험을 만든다.",
+    "touchControls": "엄지 한 손으로 화면을 드래그해 자유곡선 그리기, 그린 뒤 길게 누르면 파동 전파 속도·진폭 슬라이더가 나타나 스와이프 조절, 화면 탭으로 현재 파동 재시작",
+    "visualStyle": "다크 블랙 배경에 네온 블루·퍼플 그라데이션 파동, SVG 경로 애니메이션과 터치 시 반짝이는 파티클, 60fps 부드러운 피드백",
+    "soundPlan": "WebAudio API의 Oscillator와 BiquadFilter를 곡선 좌표(속도·곡률)와 매핑해 실시간 사운드 합성, 파동 전파 시 리버브·딜레이와 스테레오 팬 효과 적용",
+    "pmNote": "지훈: 1분 안에 손끝 감각을 바로 느낄 수 있는 인터랙티브 사운드 드로잉을 시작합니다.",
+    "cdNote": "소라: 기존 툴과 차별화된 파동 시각·청각 결합으로 안목 없는 유틸을 탈피합니다.",
+    "department": "utility",
+    "status": "qa_testing",
+    "stageIndex": 3,
+    "attempt": 1,
+    "maxAttempts": 3,
+    "qaScore": 0,
+    "qaSummary": "1차 개발 진행 중",
+    "qaChecks": {},
+    "rejectionHistory": [],
+    "qaFeedback": "",
+    "createdAt": "2026-12-31T05:30:03.074Z",
+    "llmUsed": "groq:openai/gpt-oss-120b"
+  },
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
@@ -40,7 +62,7 @@
       "name": "PM 지훈",
       "role": "총괄 PM",
       "department": "hq",
-      "status": "\"섬광 라인\" 기획 승인 및 배정 완료",
+      "status": "\"빛 파동 드로우\" 기획 승인 및 배정 완료",
       "passRate": 92,
       "warnings": 0,
       "rank": "수석 PM"
@@ -50,7 +72,7 @@
       "name": "CD 소라",
       "role": "크리에이티브 디렉터",
       "department": "hq",
-      "status": "Anti-Slop 통과 컨셉 확정 (섬광 라인)",
+      "status": "Anti-Slop 통과 컨셉 확정 (빛 파동 드로우)",
       "passRate": 88,
       "warnings": 0,
       "rank": "선임 디렉터"
@@ -60,7 +82,7 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"섬광 라인\" 3진 아웃 폐기 (경고 +1)",
+      "status": "\"빛 파동 드로우\" 1차 빌드 제출 완료",
       "passRate": 67,
       "warnings": 2,
       "rank": "리드 개발자"
@@ -70,7 +92,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"섬광 라인\" 3회 반려로 공식 폐기 집행",
+      "status": "\"빛 파동 드로우\" 390×844 실구동 검수 대기",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -299,6 +321,6 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2026-12-30T23:47:33.491Z",
-  "updatedAt": "2026-12-30T23:47:33.491Z"
+  "lastHeartbeatAt": "2026-12-31T05:30:08.341Z",
+  "updatedAt": "2026-12-31T05:30:08.341Z"
 }
