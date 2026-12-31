@@ -225,7 +225,8 @@ export async function runQaReview(
     .map((p) => `- ${p.title}: ${p.tagline || ''}`)
     .join('\n');
 
-  const codeExcerpt = buildCodeExcerpt(html);
+  const codeExcerpt = buildCodeExcerpt(html, 10500);
+  const compactCodeForDebate = buildCodeExcerpt(html, 5500);
 
   // =========================================================================
   // ROUND 1: HOSTILE CROSS-VENDOR PROSECUTOR (QA 테라 ≠ Builder Vendor!)
@@ -303,7 +304,7 @@ ${telemetrySummary}
 공격 논점:
 ${JSON.stringify(prosecutorAttacks, null, 2)}
 
-${codeExcerpt}
+${compactCodeForDebate}
 
 아래 JSON으로만 응답하라:
 {
@@ -357,7 +358,7 @@ ${telemetrySummary}
 [2라운드: 개발자 민수(${rebuttalRes?.badge || builderBadge}) 반박]
 ${rebuttalData ? JSON.stringify(rebuttalData, null, 2) : '(반박 생략)'}
 
-${codeExcerpt}
+${compactCodeForDebate}
 
 채점 기준 (합계 100점):
 - functional (30점): 실제 오류 없이 시작→플레이→리셋 흐름과 핵심 메카닉이 완벽히 작동하는가

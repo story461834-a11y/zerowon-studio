@@ -411,36 +411,56 @@ async function callGemini(provider, { systemPrompt, userPrompt, expectJson, maxT
 }
 
 async function callOpenAiCompat(provider, { systemPrompt, userPrompt, expectJson, maxTokens, temperature }) {
-  const body = {
-    model: provider.model,
-    temperature: temperature ?? 0.7,
-    max_tokens: maxTokens ?? 4096,
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ],
-    ...(expectJson && provider.family !== 'perplexity' ? { response_format: { type: 'json_object' } } : {}),
+  const send = async (useJsonFormat) => {
+    const body = {
+      model: provider.model,
+      temperature: temperature ?? 0.7,
+      max_tokens: maxTokens ?? 4096,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      ...(useJsonFormat && provider.family !== 'perplexity' ? { response_format: { type: 'json_object' } } : {}),
+    };
+    const res = await fetch(provider.baseUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${provider.apiKey}`,
+        ...(provider.extraHeaders || {}),
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(90_000),
+    });
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      const err = new Error(`HTTP ${res.status}: ${errText.slice(0, 180)}`);
+      err.status = res.status;
+      err.isJsonValidateFailed = res.status === 400 && errText.includes('json_validate_failed');
+      throw err;
+    }
+    if (!ct.includes('json')) {
+      const raw = await res.text().catch(() => '');
+      const err = new Error(`Non-JSON response from retired/invalid endpoint: ${raw.slice(0, 60)}`);
+      err.status = 410;
+      err.deadFamily = true;
+      throw err;
+    }
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content || '';
+    if (!text.trim()) throw new Error('Empty OpenAI-compatible response');
+    return text;
   };
-  const res = await fetch(provider.baseUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${provider.apiKey}`,
-      ...(provider.extraHeaders || {}),
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(90_000),
-  });
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    const err = new Error(`HTTP ${res.status}: ${errText.slice(0, 180)}`);
-    err.status = res.status;
+
+  try {
+    return await send(Boolean(expectJson));
+  } catch (err) {
+    if (err.isJsonValidateFailed && expectJson) {
+      return await send(false);
+    }
     throw err;
   }
-  const data = await res.json();
-  const text = data?.choices?.[0]?.message?.content || '';
-  if (!text.trim()) throw new Error('Empty OpenAI-compatible response');
-  return text;
 }
 
 export function extractJson(raw) {
@@ -508,6 +528,10 @@ function orderCandidates(chain, { preferVendors = [], excludeVendors = [], exclu
   return [...chain].sort((a, b) => rank(a) - rank(b));
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export function createLlmRouter() {
   let chainPromise = null;
   let lastProvider = '탐색 중';
@@ -546,36 +570,52 @@ export function createLlmRouter() {
     }
 
     const ordered = orderCandidates(chain, opts);
-    const errors = [];
+    let lastErrors = [];
 
-    for (const provider of ordered) {
-      if (deadFamilies.has(provider.family) || deadModels.has(provider.id)) continue;
-      try {
-        let text;
-        if (provider.kind === 'anthropic') {
-          text = await callAnthropic(provider, opts);
-        } else if (provider.kind === 'gemini') {
-          text = await callGemini(provider, opts);
-        } else {
-          text = await callOpenAiCompat(provider, opts);
-        }
-        lastProvider = provider.id;
-        lastVendor = provider.vendor;
-        const badge = formatModelBadge(provider.id, provider.vendor);
-        usedBadges.add(badge);
-        return { text, provider: provider.id, vendor: provider.vendor, badge };
-      } catch (err) {
-        const code = err.status || 'ERR';
-        errors.push(`${provider.id}(${code})`);
-        console.warn(`[LLM Router] ${provider.id} failed (${code}): ${err.message}`);
-        if (code === 401 || code === 402 || code === 403) {
-          deadFamilies.add(provider.family);
-        } else if (code === 404 || code === 410) {
-          deadModels.add(provider.id);
+    for (let wave = 0; wave < 2; wave++) {
+      const errors = [];
+      let sawRateLimit = false;
+
+      for (const provider of ordered) {
+        if (deadFamilies.has(provider.family) || deadModels.has(provider.id)) continue;
+        try {
+          let text;
+          if (provider.kind === 'anthropic') {
+            text = await callAnthropic(provider, opts);
+          } else if (provider.kind === 'gemini') {
+            text = await callGemini(provider, opts);
+          } else {
+            text = await callOpenAiCompat(provider, opts);
+          }
+          lastProvider = provider.id;
+          lastVendor = provider.vendor;
+          const badge = formatModelBadge(provider.id, provider.vendor);
+          usedBadges.add(badge);
+          return { text, provider: provider.id, vendor: provider.vendor, badge };
+        } catch (err) {
+          const code = err.status || 'ERR';
+          errors.push(`${provider.id}(${code})`);
+          console.warn(`[LLM Router] ${provider.id} failed (${code}): ${err.message}`);
+          if (code === 429) {
+            sawRateLimit = true;
+          } else if (err.deadFamily || code === 401 || code === 402 || code === 403) {
+            deadFamilies.add(provider.family);
+          } else if (code === 404 || code === 410) {
+            deadModels.add(provider.id);
+          }
         }
       }
+
+      lastErrors = errors;
+      if (sawRateLimit && wave === 0) {
+        console.log('[LLM Router] All free models hit per-minute TPM limit; pausing 22s for rate-limit window reset...');
+        await sleep(22_000);
+        continue;
+      }
+      break;
     }
-    throw new AllProvidersRateLimitedError(errors);
+
+    throw new AllProvidersRateLimitedError(lastErrors);
   }
 
   return {
