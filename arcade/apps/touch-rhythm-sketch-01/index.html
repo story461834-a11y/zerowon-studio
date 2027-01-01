@@ -1,325 +1,452 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
-<meta charset="UTF-8">
-<title>터치 리듬 스케치</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<style>
+  <meta name="theme-color" content="#0A0A0C">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23231217'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23FB7185' stroke-width='3'/></svg>">
+  <title>터치 리듬 스케치 — ZeroWon Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0c;
+      --surface: #161619;
+      --surface-2: #222227;
+      --hairline: rgba(255, 255, 255, 0.09);
+      --text: #f5f5f7;
+      --text-2: #98989f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-        margin:0; padding:0; width:100%; height:100%; overflow:hidden;
-        background:#111; color:#fff; font-family:Arial,Helvetica,sans-serif;
-        -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+      margin: 0; padding: 0; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
+      user-select: none; -webkit-user-select: none;
     }
-    #canvas {
-        position:absolute; top:0; left:0; width:100%; height:100%;
-        touch-action:none;
+    body { display: flex; flex-direction: column; }
+    .zw-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+      background: rgba(10, 10, 12, 0.94); border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
     }
-    .overlay {
-        position:absolute; top:0; left:0; width:100%; height:100%;
-        display:flex; flex-direction:column; justify-content:center; align-items:center;
-        background:rgba(0,0,0,0.7);
-        z-index:10;
+    .zw-topbar[hidden] { display: none; }
+    .zw-back {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 12px; border-radius: 999px; background: var(--surface-2);
+      color: var(--text); text-decoration: none; font-size: 12px; font-weight: 700;
     }
-    button {
-        min-height:48px; padding:0 24px; margin:12px;
-        background:#222; border:none; border-radius:8px;
-        color:#0ff; font-size:1.2rem; cursor:pointer;
+    .zw-brand { font-size: 11px; font-weight: 700; color: var(--text-2); letter-spacing: 0.04em; }
+
+    .app {
+      flex: 1; min-height: 0; width: 100%; max-width: 480px; margin: 0 auto;
+      padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 10px;
     }
-    button:active { background:#333; }
-    #timer {
-        position:absolute; top:12px; right:12px; font-size:1rem; color:#0ff;
-        z-index:5;
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .head h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
+    .head p { margin: 2px 0 0; font-size: 11.5px; color: var(--text-2); }
+    .play-pill {
+      appearance: none; border: 0; background: #fb7185; color: #0a0a0c;
+      border-radius: 999px; min-height: 38px; padding: 0 18px;
+      font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer;
     }
-</style>
+    .play-pill.paused { background: var(--surface-2); color: var(--text); border: 1px solid var(--hairline); }
+
+    .orbit-card {
+      position: relative; flex: 1; min-height: 0; border-radius: 24px; overflow: hidden;
+      background: radial-gradient(circle at center, #1b1420 0%, #0b0b0f 74%);
+      border: 1px solid var(--hairline); touch-action: none;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .orbit-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .hud-chip {
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(10, 10, 12, 0.72); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11px; font-weight: 700; color: #fde68a; font-variant-numeric: tabular-nums;
+    }
+    .orbit-legend {
+      position: absolute; bottom: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; pointer-events: none;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--text-2); font-weight: 700; }
+    .leg-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    .controls {
+      background: var(--surface); border: 1px solid var(--hairline);
+      border-radius: 20px; padding: 11px 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .bpm-row { display: flex; align-items: center; gap: 10px; }
+    .bpm-label { font-size: 12px; font-weight: 800; color: #fbbf24; min-width: 68px; font-variant-numeric: tabular-nums; }
+    input[type="range"] { flex: 1; accent-color: #fb7185; }
+    .preset-row {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 6px;
+    }
+    .pre-btn {
+      appearance: none; border: 1px solid var(--hairline); background: var(--surface-2);
+      color: var(--text-2); border-radius: 11px; min-height: 36px; padding: 0 6px;
+      font: inherit; font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .pre-btn.active { background: #f5f5f7; color: #0a0a0c; border-color: #f5f5f7; }
+    .clr-btn {
+      appearance: none; border: 1px solid var(--hairline); background: transparent;
+      color: #fca5a5; border-radius: 11px; min-height: 36px; padding: 0 11px;
+      font: inherit; font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+  </style>
 </head>
 <body>
-<canvas id="canvas"></canvas>
-<div id="timer"></div>
+  <div class="zw-topbar" id="zw-topbar" hidden>
+    <a class="zw-back" href="../../index.html">← 스토어</a>
+    <span class="zw-brand">ORBITAL GROOVE STUDIO</span>
+  </div>
+  <main class="app">
+    <header class="head">
+      <div>
+        <h1>터치 리듬 스케치</h1>
+        <p>4개 궤도 링을 탭해 폴리리듬 루프를 즉흥 작곡</p>
+      </div>
+      <button type="button" class="play-pill" id="play-btn">■ 정지</button>
+    </header>
 
-<div id="startOverlay" class="overlay">
-    <h1 style="margin:0 0 24px;font-size:2rem;color:#0ff;">터치 리듬 스케치</h1>
-    <button id="startBtn">시작</button>
-</div>
+    <section class="orbit-card" id="stage" aria-label="4링 오비탈 폴리리듬 캔버스">
+      <canvas id="canvas"></canvas>
+      <div class="orbit-hud">
+        <span class="hud-chip" id="step-chip">STEP 01 / 12</span>
+        <span class="hud-chip" id="node-chip" style="color:#fda4af">활성 노트 11개</span>
+      </div>
+      <div class="orbit-legend">
+        <span class="leg-item"><span class="leg-dot" style="background:#fb7185"></span>킥</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#fbbf24"></span>스네어</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#38bdf8"></span>칼림바</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#34d399"></span>별빛 벨</span>
+      </div>
+    </section>
 
-<div id="endOverlay" class="overlay" style="display:none;">
-    <h1 style="margin:0 0 24px;font-size:2rem;color:#0ff;">세션 종료</h1>
-    <button id="restartBtn">다시 시작</button>
-</div>
+    <section class="controls">
+      <div class="bpm-row">
+        <span class="bpm-label" id="bpm-val">104 BPM</span>
+        <input type="range" id="bpm-slider" min="72" max="148" value="104" aria-label="템포 BPM">
+      </div>
+      <div class="preset-row" role="group" aria-label="리듬 프리셋">
+        <button type="button" class="pre-btn active" data-preset="kalimba">칼림바 숲</button>
+        <button type="button" class="pre-btn" data-preset="city">네온 시티</button>
+        <button type="button" class="pre-btn" data-preset="orgel">별빛 오르골</button>
+        <button type="button" class="clr-btn" id="clear-btn">비우기</button>
+      </div>
+    </section>
+  </main>
 
-<script>
-(() => {
-    // ---------- 환경 설정 ----------
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    const dpr = window.devicePixelRatio || 1;
-    let width, height;
-    const resize = () => {
-        width = window.innerWidth;
-        height = window.innerHeight;
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-        ctx.scale(dpr, dpr);
-    };
-    window.addEventListener('resize', resize);
-    resize();
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      if (window.self === window.top && !params.has('embed')) {
+        document.getElementById('zw-topbar').hidden = false;
+      }
 
-    // ---------- 상태 ----------
-    let drawing = false;
-    let points = [];
-    let particles = [];
-    let linePath = null;
-    let audioCtx = null;
-    let masterGain = null;
-    let filterNode = null;
-    let delayNode = null;
-    let startTime = null;
-    let sessionTimer = null;
-    const SESSION_DURATION = 60; // seconds
+      const canvas = document.getElementById('canvas');
+      const stage = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const playBtn = document.getElementById('play-btn');
+      const bpmSlider = document.getElementById('bpm-slider');
+      const bpmVal = document.getElementById('bpm-val');
+      const stepChip = document.getElementById('step-chip');
+      const nodeChip = document.getElementById('node-chip');
 
-    // ---------- UI ----------
-    const startOverlay = document.getElementById('startOverlay');
-    const endOverlay = document.getElementById('endOverlay');
-    const startBtn = document.getElementById('startBtn');
-    const restartBtn = document.getElementById('restartBtn');
-    const timerEl = document.getElementById('timer');
+      const STEPS = 12;
+      const RINGS = [
+        { name: 'kick', color: '#fb7185', rRatio: 0.25 },
+        { name: 'snare', color: '#fbbf24', rRatio: 0.43 },
+        { name: 'kalimba', color: '#38bdf8', rRatio: 0.62 },
+        { name: 'bell', color: '#34d399', rRatio: 0.81 },
+      ];
+      const PRESETS = {
+        kalimba: [
+          [0, 3, 6, 9],
+          [3, 9],
+          [0, 2, 5, 7, 10],
+          [1, 4, 8, 11],
+        ],
+        city: [
+          [0, 4, 6, 10],
+          [3, 9],
+          [1, 3, 6, 8, 11],
+          [0, 5, 7],
+        ],
+        orgel: [
+          [0, 6],
+          [4, 10],
+          [0, 2, 4, 7, 9, 11],
+          [1, 3, 5, 8, 10],
+        ],
+      };
 
-    const lockAudio = () => {
-        if (audioCtx) return;
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.7;
-        masterGain.connect(audioCtx.destination);
-        filterNode = audioCtx.createBiquadFilter();
-        filterNode.type = 'lowpass';
-        filterNode.frequency.value = 2000;
-        filterNode.connect(masterGain);
-        delayNode = audioCtx.createDelay();
-        delayNode.delayTime.value = 0.15;
-        delayNode.connect(filterNode);
-    };
+      const grid = RINGS.map(() => Array(STEPS).fill(false));
+      const pulses = [];
+      let playing = true;
+      let bpm = 104;
+      let angle = 0;
+      let lastStep = -1;
+      let audioCtx = null;
+      let width = 360, height = 420, cx = 180, cy = 210, maxRadius = 150;
 
-    const startSession = () => {
-        startOverlay.style.display = 'none';
-        lockAudio();
-        audioCtx.resume();
-        startTime = performance.now();
-        timerEl.textContent = `00:00`;
-        sessionTimer = setInterval(updateTimer, 500);
-    };
+      function loadPreset(name) {
+        const p = PRESETS[name] || PRESETS.kalimba;
+        for (let r = 0; r < 4; r++) {
+          grid[r].fill(false);
+          for (const s of p[r]) grid[r][s] = true;
+        }
+        updateNodeCount();
+      }
 
-    const endSession = () => {
-        clearInterval(sessionTimer);
-        timerEl.textContent = '';
-        endOverlay.style.display = 'flex';
-    };
+      function updateNodeCount() {
+        let count = 0;
+        for (let r = 0; r < 4; r++) for (let s = 0; s < STEPS; s++) if (grid[r][s]) count++;
+        nodeChip.textContent = `활성 노트 ${count}개`;
+      }
 
-    const resetSession = () => {
-        points = [];
-        particles = [];
-        linePath = null;
-        drawing = false;
-        ctx.clearRect(0,0,width,height);
-        endOverlay.style.display = 'none';
-        startOverlay.style.display = 'flex';
-    };
+      function resize() {
+        const rect = stage.getBoundingClientRect();
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cx = width / 2;
+        cy = height / 2 + 4;
+        maxRadius = Math.min(width, height) * 0.44;
+      }
 
-    const updateTimer = () => {
-        const elapsed = (performance.now() - startTime) / 1000;
-        const remaining = Math.max(0, SESSION_DURATION - elapsed);
-        const mins = String(Math.floor(remaining/60)).padStart(2,'0');
-        const secs = String(Math.floor(remaining%60)).padStart(2,'0');
-        timerEl.textContent = `${mins}:${secs}`;
-        if (remaining <= 0) endSession();
-    };
+      function triggerAudio(ringIdx, stepIdx) {
+        try {
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const t = audioCtx.currentTime;
+          if (ringIdx === 0) {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.frequency.setValueAtTime(145, t);
+            o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+            g.gain.setValueAtTime(0.32, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(t); o.stop(t + 0.19);
+          } else if (ringIdx === 1) {
+            const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.1), audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 600);
+            const src = audioCtx.createBufferSource();
+            const f = audioCtx.createBiquadFilter();
+            const g = audioCtx.createGain();
+            src.buffer = buf; f.type = 'highpass'; f.frequency.value = 1200;
+            g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+            src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+            src.start(t);
+          } else {
+            const notes = ringIdx === 2
+              ? [261.63, 293.66, 329.63, 392.0, 440.0, 523.25]
+              : [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+            const freq = notes[stepIdx % notes.length];
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = ringIdx === 2 ? 'triangle' : 'sine';
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.12, t);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + (ringIdx === 2 ? 0.28 : 0.42));
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(t); o.stop(t + 0.45);
+          }
+        } catch {}
+      }
 
-    startBtn.addEventListener('pointerdown', e => { e.preventDefault(); startSession(); });
-    restartBtn.addEventListener('pointerdown', e => { e.preventDefault(); resetSession(); });
+      function unlockAudio() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch {}
+      }
 
-    // ---------- 입력 ----------
-    const onPointerDown = e => {
-        if (e.pointerType !== 'touch' && e.pointerType !== 'pen' && e.pointerType !== 'mouse') return;
-        drawing = true;
-        points = [{x:e.clientX, y:e.clientY, t:performance.now()}];
-        particles.push(createParticle(e.clientX, e.clientY));
-    };
-    const onPointerMove = e => {
-        if (!drawing) return;
-        const p = {x:e.clientX, y:e.clientY, t:performance.now()};
-        points.push(p);
-        particles.push(createParticle(p.x, p.y));
-    };
-    const onPointerUp = e => {
-        if (!drawing) return;
-        drawing = false;
-        linePath = points.slice();
-        playLineSound(linePath);
-        animateRelease(linePath);
-    };
-    canvas.addEventListener('pointerdown', onPointerDown);
-    canvas.addEventListener('pointermove', onPointerMove);
-    canvas.addEventListener('pointerup', onPointerUp);
-    canvas.addEventListener('pointercancel', onPointerUp);
-    canvas.addEventListener('pointerout', onPointerUp);
-    canvas.addEventListener('pointerleave', onPointerUp);
-
-    // ---------- 파티클 ----------
-    const createParticle = (x,y) => ({
-        x, y, r:2+Math.random()*2,
-        vx:(Math.random()-0.5)*0.6,
-        vy:(Math.random()-0.5)*0.6,
-        life:600
-    });
-    const updateParticles = dt => {
-        particles.forEach(p=> {
-            p.x += p.vx*dt;
-            p.y += p.vy*dt;
-            p.life -= dt;
+      stage.addEventListener('pointerdown', (e) => {
+        unlockAudio();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left - cx;
+        const y = e.clientY - rect.top - cy;
+        const dist = Math.hypot(x, y);
+        let bestRing = 0, bestDiff = Infinity;
+        RINGS.forEach((rg, idx) => {
+          const diff = Math.abs(dist - rg.rRatio * maxRadius);
+          if (diff < bestDiff) { bestDiff = diff; bestRing = idx; }
         });
-        while (particles.length && particles[0].life<=0) particles.shift();
-    };
-    const drawParticles = () => {
-        particles.forEach(p => {
-            const alpha = Math.max(0, p.life/600);
-            ctx.fillStyle = `rgba(0,255,255,${alpha})`;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
-            ctx.fill();
-        });
-    };
+        if (bestDiff > maxRadius * 0.2) return;
+        let a = Math.atan2(y, x) + Math.PI / 2;
+        if (a < 0) a += Math.PI * 2;
+        const stepIdx = Math.round((a / (Math.PI * 2)) * STEPS) % STEPS;
+        grid[bestRing][stepIdx] = !grid[bestRing][stepIdx];
+        if (grid[bestRing][stepIdx]) {
+          const rad = RINGS[bestRing].rRatio * maxRadius;
+          const th = (stepIdx / STEPS) * Math.PI * 2 - Math.PI / 2;
+          pulses.push({ x: cx + Math.cos(th) * rad, y: cy + Math.sin(th) * rad, r: 8, color: RINGS[bestRing].color, alpha: 0.9 });
+          triggerAudio(bestRing, stepIdx);
+        }
+        updateNodeCount();
+      });
 
-    // ---------- 라인 그리기 ----------
-    const drawLine = (pts, progress=1) => {
-        if (!pts || pts.length<2) return;
-        ctx.strokeStyle = '#0ff';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
+      playBtn.addEventListener('click', () => {
+        unlockAudio();
+        playing = !playing;
+        playBtn.textContent = playing ? '■ 정지' : '▶ 재생';
+        playBtn.classList.toggle('paused', !playing);
+      });
+
+      bpmSlider.addEventListener('input', () => {
+        bpm = Number(bpmSlider.value);
+        bpmVal.textContent = `${bpm} BPM`;
+      });
+
+      document.querySelectorAll('.pre-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          unlockAudio();
+          document.querySelectorAll('.pre-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          loadPreset(btn.dataset.preset);
+        });
+      });
+
+      document.getElementById('clear-btn').addEventListener('click', () => {
+        for (let r = 0; r < 4; r++) grid[r].fill(false);
+        updateNodeCount();
+      });
+
+      let prevTs = performance.now();
+      function frame(ts) {
+        const dt = Math.min(0.05, (ts - prevTs) / 1000);
+        prevTs = ts;
+
+        if (playing) {
+          const revPerSec = (bpm / 60) / 3;
+          angle = (angle + dt * revPerSec * Math.PI * 2) % (Math.PI * 2);
+          const curStep = Math.floor((angle / (Math.PI * 2)) * STEPS) % STEPS;
+          if (curStep !== lastStep) {
+            lastStep = curStep;
+            stepChip.textContent = `STEP ${String(curStep + 1).padStart(2, '0')} / ${STEPS}`;
+            for (let r = 0; r < 4; r++) {
+              if (grid[r][curStep]) {
+                const rad = RINGS[r].rRatio * maxRadius;
+                const th = (curStep / STEPS) * Math.PI * 2 - Math.PI / 2;
+                pulses.push({ x: cx + Math.cos(th) * rad, y: cy + Math.sin(th) * rad, r: 9, color: RINGS[r].color, alpha: 0.95 });
+                triggerAudio(r, curStep);
+              }
+            }
+          }
+        }
+
+        ctx.clearRect(0, 0, width, height);
+
+        // Radial spokes
+        for (let s = 0; s < STEPS; s++) {
+          const th = (s / STEPS) * Math.PI * 2 - Math.PI / 2;
+          ctx.strokeStyle = s % 3 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.035)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(th) * (maxRadius * 0.14), cy + Math.sin(th) * (maxRadius * 0.14));
+          ctx.lineTo(cx + Math.cos(th) * (maxRadius * 0.92), cy + Math.sin(th) * (maxRadius * 0.92));
+          ctx.stroke();
+        }
+
+        // Sweep wedge
+        const sweepTh = angle - Math.PI / 2;
+        const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxRadius * 0.94);
+        grad.addColorStop(0, 'rgba(251, 191, 36, 0.25)');
+        grad.addColorStop(1, 'rgba(251, 113, 133, 0.04)');
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        const limit = Math.floor(pts.length*progress);
-        for (let i=1;i<limit;i++) {
-            ctx.lineTo(pts[i].x, pts[i].y);
-        }
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, maxRadius * 0.92, sweepTh - 0.32, sweepTh);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rings & nodes
+        RINGS.forEach((rg, rIdx) => {
+          const rad = rg.rRatio * maxRadius;
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let s = 0; s < STEPS; s++) {
+            const th = (s / STEPS) * Math.PI * 2 - Math.PI / 2;
+            const nx = cx + Math.cos(th) * rad;
+            const ny = cy + Math.sin(th) * rad;
+            const active = grid[rIdx][s];
+            const isNow = s === lastStep && playing;
+            ctx.save();
+            if (active) {
+              ctx.fillStyle = rg.color;
+              ctx.shadowColor = rg.color;
+              ctx.shadowBlur = isNow ? 22 : 12;
+              ctx.beginPath();
+              ctx.arc(nx, ny, isNow ? 9.5 : 7.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(nx, ny, 2.5, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillStyle = isNow ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.14)';
+              ctx.beginPath();
+              ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+        });
+
+        // Sweep playhead needle
+        ctx.save();
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(sweepTh) * (maxRadius * 0.92), cy + Math.sin(sweepTh) * (maxRadius * 0.92));
         ctx.stroke();
-    };
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
-    // ---------- 애니메이션 ----------
-    let lastTime = performance.now();
-    const animate = now => {
-        const dt = now - lastTime;
-        lastTime = now;
-        ctx.clearRect(0,0,width,height);
-        if (drawing && points.length) drawLine(points);
-        if (linePath) drawLine(linePath, releaseProgress);
-        updateParticles(dt);
-        drawParticles();
-        requestAnimationFrame(animate);
-    };
-    requestAnimationFrame(animate);
-
-    // ---------- 릴리즈 애니메이션 ----------
-    let releaseProgress = 0;
-    const animateRelease = path => {
-        releaseProgress = 0;
-        const duration = 2000;
-        const start = performance.now();
-        const step = () => {
-            const now = performance.now();
-            const elapsed = now - start;
-            releaseProgress = Math.min(1, elapsed/duration);
-            if (releaseProgress<1) requestAnimationFrame(step);
-            else linePath = null;
-        };
-        requestAnimationFrame(step);
-    };
-
-    // ---------- 사운드 ----------
-    const playLineSound = path => {
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        const noiseGain = audioCtx.createGain();
-        const noise = createNoiseBuffer();
-        const noiseSource = audioCtx.createBufferSource();
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 2000;
-
-        // FM synthesis: modulator
-        const modOsc = audioCtx.createOscillator();
-        const modGain = audioCtx.createGain();
-        modGain.gain.value = 100; // frequency deviation
-        modOsc.frequency.value = 2; // slow vibrato
-
-        modOsc.connect(modGain);
-        modGain.connect(osc.frequency);
-
-        osc.type = 'sine';
-        osc.frequency.value = 440;
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(masterGain);
-
-        // Noise path
-        noiseSource.buffer = noise;
-        noiseSource.loop = true;
-        noiseSource.connect(noiseGain);
-        noiseGain.gain.value = 0.02;
-        noiseGain.connect(masterGain);
-
-        // Schedule frequency and filter changes per segment
-        const now = audioCtx.currentTime;
-        const segDur = 0.02; // 20ms per segment
-        for (let i=1;i<path.length;i++) {
-            const p0 = path[i-1];
-            const p1 = path[i];
-            const dt = (p1.t - p0.t)/1000;
-            const dx = p1.x - p0.x;
-            const dy = p1.y - p0.y;
-            const speed = Math.hypot(dx, dy) / Math.max(dt, 0.001);
-            const freq = 200 + Math.min(speed*5, 1200); // map speed to pitch
-            const angle = Math.atan2(dy, dx);
-            const curvature = Math.abs(angle - Math.atan2(p0.y - (i>1?path[i-2].y:0), p0.x - (i>1?path[i-2].x:0)));
-            const cutoff = 800 + Math.min(curvature*2000, 4000);
-            const t = now + (i-1)*segDur;
-            osc.frequency.setValueAtTime(freq, t);
-            filter.frequency.setValueAtTime(cutoff, t);
+        // Hit pulses
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const pl = pulses[i];
+          pl.r += 1.8;
+          pl.alpha *= 0.92;
+          if (pl.alpha < 0.04) { pulses.splice(i, 1); continue; }
+          ctx.save();
+          ctx.strokeStyle = pl.color;
+          ctx.globalAlpha = pl.alpha;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
 
-        // Envelope
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(0.7, now+0.05);
-        gain.gain.linearRampToValueAtTime(0, now+segDur*path.length+0.5);
+        requestAnimationFrame(frame);
+      }
 
-        // Start nodes
-        osc.start(now);
-        modOsc.start(now);
-        noiseSource.start(now);
-        // Stop nodes
-        osc.stop(now+segDur*path.length+1);
-        modOsc.stop(now+segDur*path.length+1);
-        noiseSource.stop(now+segDur*path.length+1);
-    };
-
-    const createNoiseBuffer = () => {
-        const bufferSize = audioCtx.sampleRate * 1;
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i=0;i<bufferSize;i++) data[i] = Math.random()*2-1;
-        return buffer;
-    };
-
-    // ---------- 로컬스토리지 안전 래핑 (예시) ----------
-    const safeSetItem = (k,v) => {
-        try { localStorage.setItem(k,v); } catch(e){}
-    };
-    const safeGetItem = k => {
-        try { return localStorage.getItem(k); } catch(e){ return null; }
-    };
-})();
-</script>
-
-<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
-<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+      window.addEventListener('resize', resize);
+      resize();
+      loadPreset('kalimba');
+      requestAnimationFrame(frame);
+    })();
+  </script>
 </body>
 </html>

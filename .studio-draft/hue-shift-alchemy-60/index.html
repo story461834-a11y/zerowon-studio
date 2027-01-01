@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>색의 알케미: 60초 팔레트 타포</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b0b12;color:#fff;font-family:system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
+#bg{position:fixed;inset:0;z-index:0;filter:blur(46px) saturate(1.4);transform:scale(1.25);transition:background .15s linear}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+#top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:8px}
+#timerWrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+#timer{font-size:2.1rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
+#timer.low{color:#ff5a5a;animation:pulse .6s infinite}
+@keyframes pulse{50%{opacity:.4}}
+#timerLabel{font-size:.62rem;opacity:.6;letter-spacing:2px}
+#mute{min-height:48px;min-width:48px;font-size:1.2rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;color:#fff;cursor:pointer}
+#boxes{display:flex;gap:8px;padding:0 12px}
+.box{flex:1;min-height:118px;border-radius:14px;border:2px solid rgba(255,255,255,.12);position:relative;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .2s,transform .1s;display:flex;flex-direction:column;justify-content:space-between;padding:8px}
+.box.sel{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 22px rgba(255,255,255,.35);transform:translateY(-3px)}
+.box.done{box-shadow:0 0 20px 3px var(--glow),inset 0 0 14px var(--glow)}
+.bname{font-size:.72rem;font-weight:700;letter-spacing:.5px}
+.bcheck{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#39ff88;color:#04220f;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:900;opacity:0;transform:scale(0);transition:opacity .25s,transform .25s}
+.box.done .bcheck{opacity:1;transform:scale(1)}
+.btext{font-size:.82rem;font-weight:700;line-height:1.15}
+.bmeta{font-size:.6rem;opacity:.85;font-variant-numeric:tabular-nums}
+.bhist{height:26px;width:100%;border-radius:6px;background:rgba(0,0,0,.25)}
+#wheelWrap{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+#wheel{width:100%;height:100%;touch-action:none;cursor:grab}
+#hint{position:absolute;bottom:6px;font-size:.62rem;opacity:.55;text-align:center;width:100%}
+#code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.72rem;background:rgba(0,0,0,.45);border-top:1px solid rgba(255,255,255,.1);padding:8px 12px;min-height:64px;white-space:pre-wrap;word-break:break-all;color:#9fe8ff;line-height:1.5}
+#code .ok{color:#39ff88}
+#splash,#end{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,8,14,.82);backdrop-filter:blur(6px);text-align:center;padding:24px}
+#splash h1,#end h1{font-size:1.7rem;font-weight:800}
+.sub{font-size:.9rem;opacity:.85;max-width:320px;line-height:1.5}
+.big{font-size:1rem;padding:.9rem 1.6rem;min-height:52px;border:none;border-radius:14px;background:linear-gradient(135deg,#ff5a8a,#7a5cff);color:#fff;font-weight:800;cursor:pointer}
+#end .score{font-size:1.1rem;font-weight:800}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+  <div id="top">
+    <div id="timerWrap"><div id="timer">60</div><div id="timerLabel">초</div></div>
+    <button id="mute">🔊</button>
+  </div>
+  <div id="boxes">
+    <div class="box" id="box0"><div class="bname">카운터</div><div class="bcheck">✓</div><div class="btext"></div><div class="bmeta"></div><canvas class="bhist"></canvas></div>
+    <div class="box" id="box1"><div class="bname">버튼</div><div class="bcheck">✓</div><div class="btext"></div><div class="bmeta"></div><canvas class="bhist"></canvas></div>
+    <div class="box" id="box2"><div class="bname">배경</div><div class="bcheck">✓</div><div class="btext"></div><div class="bmeta"></div><canvas class="bhist"></canvas></div>
+  </div>
+  <div id="wheelWrap">
+    <canvas id="wheel"></canvas>
+    <div id="hint">⟳ 좌우: 색조 · ▲▼ 채도/명도</div>
+  </div>
+  <pre id="code"></pre>
+</div>
+<div id="splash">
+  <h1>색의 알케미</h1>
+  <div class="sub">60초 안에 세 대상의 대비를 모두 <b>WCAG AA</b> 이상으로!<br>색상 바를 스와이프해 색조를 돌리고, 채도·명도를 밀어내며 물리적으로 변조하세요.</div>
+  <button class="big" id="startBtn">시작하기</button>
+</div>
+<div id="end" class="hidden">
+  <h1 id="endTitle">시간 종료!</h1>
+  <div class="score" id="endScore">0 / 3</div>
+  <div class="sub" id="endMsg"></div>
+  <button class="big" id="againBtn">다시 하기</button>
+</div>
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const HUEC=['#ff0000','#ff8000','#ffff00','#80ff00','#00ff00','#00ff80','#00ffff','#0080ff','#0000ff','#8000ff','#ff00ff','#ff0080','#ff0000'];
+const NAMES=['카운터','버튼','배경'];
+const SAMPLES=['1,234','확인','Aa'];
+const boxEls=[$('#box0'),$('#box1'),$('#box2')];
+const histEls=[...document.querySelectorAll('.bhist')];
+const wheel=$('#wheel'),wctx=wheel.getContext('2d');
+const bg=$('#bg'),codeEl=$('#code'),timerEl=$('#timer');
+const endEl=$('#end'),endTitle=$('#endTitle'),endScore=$('#endScore'),endMsg=$('#endMsg');
+const TAU=Math.PI*2;
+let state,sel=0,running=false,raf=0,last=0,typed=0,ac=null,master=null,droneG=null,droneOsc=null,muted=false;
+let lastHue=0,lastSat=0,lastLum=0,lastT=0;
+let dpr=1,W=0,H=0;
+const histData=[[],[],[]];
+function hslToRgb(h,s,l){s=clamp(s,0,1);l=clamp(l,0,1);const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1));let r,g,b;if(h<60){r=c;g=x;b=0}else if(h<120){r=x;g=c;b=0}else if(h<180){r=0;g=c;b=x}else if(h<240){r=0;g=x;b=c}else if(h<300){r=x;g=0;b=c}else{r=c;g=0;b=x}const m=l-c/2;return[Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)]}
+function lum(c){c=c/255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)}
+function contrast(a,b){const la=.2126*lum(a[0])+.7152*lum(a[1])+.0722*lum(a[2]);const lb=.2126*lum(b[0])+.7152*lum(b[1])+.0722*lum(b[2]);const hi=Math.max(la,lb),lo=Math.min(la,lb);return(hi+.05)/(lo+.05)}
+function randBox(){return{h:Math.random()*360,s:Math.random()*.5,l:Math.random()*.45}}
+function newGame(){state=[randBox(),randBox(),randBox()];sel=0;typed=0;lastHue=0;lastSat=0;lastLum=0;lastT=0;histData[0]=[];histData[1]=[];histData[2]=[];boxEls.forEach(b=>b.classList.remove('done'));}
+function resize(){dpr=Math.min(window.devicePixelRatio||1,2);const r=wheel.getBoundingClientRect();W=r.width;H=r.height;wheel.width=Math.max(1,Math.round(W*dpr));wheel.height=Math.max(1,Math.round(H*dpr));wctx.setTransform(dpr,0,0,dpr,0,0);histEls.forEach(c=>{const rr=c.getBoundingClientRect();c.width=Math.max(1,Math.round(rr.width*dpr));c.height=Math.max(1,Math.round(rr.height*dpr));c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)});drawWheel();}
+function drawWheel(){const cx=W/2,cy=H/2,R=Math.min(W,H)/2-6;wctx.clearRect(0,0,W,H);const g=wctx.createConicGradient(0,cx,cy);HUEC.forEach((c,i)=>g.addColorStop(i/(HUEC.length-1),c));wctx.lineWidth=44;wctx.strokeStyle=g;wctx.beginPath();wctx.arc(cx,cy,R-22,0,TAU);wctx.stroke();const s=state[sel].s;wctx.globalAlpha=.18+.5*s;wctx.fillStyle=`hsl(${state[sel].h|0},${(s*100)|0}%,${(state[sel].l*100)|0}%)`;wctx.beginPath();wctx.arc(cx,cy,Math.max(8,R*.55*(.4+.6*s)),0,TAU);wctx.fill();wctx.globalAlpha=1;const ang=(state[sel].h/360)*TAU-Math.PI/2;const px=cx+Math.cos(ang)*(R-22),py=cy+Math.sin(ang)*(R-22);wctx.fillStyle='#fff';wctx.strokeStyle='rgba(0,0,0,.4)';wctx.lineWidth=3;wctx.beginPath();wctx.arc(px,py,9,0,TAU);wctx.fill();wctx.stroke();wctx.fillStyle='rgba(255,255,255,.4)';wctx.font='11px system-ui';wctx.textAlign='center';wctx.fillText('채도·명도',cx,cy+4);}
+function drawHist(i){const c=histEls[i],ctx=c.getContext('2d'),w=c.width/dpr,h=c.height/dpr;ctx.clearRect(0,0,w,h);const d=histData[i],n=d.length;if(!n)return;const bw=w/24;for(let k=0;k<n;k++){const v=d[k];const x=w-(n-k)*bw;ctx.fillStyle=`hsla(${v.h|0},${(v.s*100)|0}%,${(v.l*100)|0}%,.9)`;ctx.fillRect(x,0,Math.max(1,bw-1),h);}}
+function updateUI(){const cols=[];for(let i=0;i<3;i++){const b=state[i],rgb=hslToRgb(b.h,b.s,b.l),c=contrast(rgb,[255,255,255]),ok=c>=4.5;cols.push(rgb);const el=boxEls[i];el.style.background=`hsl(${b.h|0},${(b.s*100)|0}%,${(b.l*100)|0}%)`;el.style.setProperty('--glow',`hsla(${b.h|0},100%,60%,.6)`);el.classList.toggle('done',ok);el.classList.toggle('sel',i===sel);el.querySelector('.btext').textContent=SAMPLES[i];el.querySelector('.btext').style.color='#fff';el.querySelector('.bmeta').textContent=`${c.toFixed(2)}:1 ${ok?'✓':'·'}`;histData[i].push({h:b.h,s:b.s,l:b.l});if(histData[i].length>24)histData[i].shift();drawHist(i);}bg.style.background=`linear-gradient(135deg,hsl(${cols[0][0]},${(state[0].s*100)|0}%,${(state[0].l*100)|0}%),hsl(${cols[1][0]},${(state[1].s*100)|0}%,${(state[1].l*100)|0}%),hsl(${cols[2][0]},${(state[2].s*100)|0}%,${(state[2].l*100)|0}%))`;const full=state.map((b,i)=>`.${NAMES[i].toLowerCase()}{color:hsl(${b.h|0},${(b.s*100)|0}%,${(b.l*100)|0}%);}`).join('\n');const cur=full.slice(0,typed);codeEl.innerHTML=cur.replace(/(\.카운터|\.버튼|\.배경)/g,'<span class="ok">$1</span>');}
+function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000);last=t;const remain=Math.max(0,Math.ceil(state.time));if(remain!==lastT){lastT=remain;timerEl.textContent=remain;timerEl.classList.toggle('low',remain<=10);}if(state.time<=0){endGame();return;}updateUI();raf=requestAnimationFrame(loop);}
+function endGame(){running=false;cancelAnimationFrame(raf);const done=state.filter(b=>contrast(hslToRgb(b.h,b.s,b.l),[255,255,255])>=4.5).length;endTitle.textContent=done===3?'완벽! 알케미스트!':'시간 종료!';endScore.textContent=`${done} / 3`;endMsg.textContent=done===3?'세 대상 모두 AA 대비를 달성했습니다.':'다시 도전해 보세요.';endEl.classList.remove('hidden');}
+function initAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=muted?0:.5;master.connect(ac.destination);droneG=ac.createGain();droneG.gain.value=.05;droneG.connect(master);droneOsc=ac.createOscillator();droneOsc.type='sawtooth';const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=400;droneOsc.connect(f);f.connect(droneG);droneOsc.start();}catch(e){ac=null;}}
+function resumeAudio(){if(ac&&ac.state==='suspended')ac.resume();}
+function beep(freq,dur,type,vol){if(!ac||muted)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=freq;g.gain.setValueAtTime(vol||.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.connect(g);g.connect(master);o.start();o.stop(ac.currentTime+dur);}catch(e){}}
+function updateDrone(){if(!droneOsc||!ac)return;try{const b=state[sel];droneOsc.frequency.setTargetAtTime(60+b.h/360*120,ac.currentTime,.15);if(droneG)droneG.gain.setTargetAtTime(.03+b.s*.05,ac.currentTime,.15);}catch(e){}}
+function onMove(e){if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;const b=state[sel];b.h=(b.h+dx*.55+360)%360;b.s=clamp(b.s-dy*.006,0,1);b.l=clamp(b.l+dy*.006,0,1);const now=performance.now();if(now-lastHue>70){lastHue=now;beep(150+b.h/360*500,.05,'triangle',.06);}if(now-lastSat>90){lastSat=now;beep(200+b.s*400,.04,'sine',.05);}updateDrone();drawWheel();}
+let dragging=false,lastX=0,lastY=0;
+wheel.addEventListener('pointerdown',e=>{e.preventDefault();dragging=true;lastX=e.clientX;lastY=e.clientY;resumeAudio();try{wheel.setPointerCapture(e.pointerId);}catch(_){}},{passive:false});
+wheel.addEventListener('pointermove',onMove);
+const endDrag=()=>{dragging=false;};
+wheel.addEventListener('pointerup',endDrag);
+wheel.addEventListener('pointercancel',endDrag);
+boxEls.forEach((el,i)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();sel=i;resumeAudio();beep(300+i*80,.06,'sine',.1);if(navigator.vibrate)try{navigator.vibrate(20);}catch(_){}drawWheel();updateUI();});});
+$('#mute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.5;$('#mute').textContent=muted?'🔇':'🔊';});
+function start(){newGame();state.time=60;running=true;last=performance.now();lastT=-1;$('#splash').classList.add('hidden');endEl.classList.add('hidden');resize();updateUI();raf=requestAnimationFrame(loop);}
+$('#startBtn').addEventListener('click',()=>{initAudio();resumeAudio();start();});
+$('#againBtn').addEventListener('click',()=>{initAudio();resumeAudio();start();});
+window.addEventListener('resize',()=>{if(running)resize();});
+window.addEventListener('orientationchange',()=>setTimeout(resize,200));
+resize();
+state=[randBox(),randBox(),randBox()];
+updateUI();
+})();
+</script>
+</body>
+</html>

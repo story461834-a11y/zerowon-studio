@@ -9,7 +9,7 @@ import {
   runQaReview,
   runWeeklyReview,
 } from './agents.mjs';
-import { rebuildArcadeSite } from './arcade-builder.mjs';
+import { ensureAppIconSvg, rebuildArcadeSite } from './arcade-builder.mjs';
 import { AllProvidersRateLimitedError, NoApiKeyError, createLlmRouter } from './llm-router.mjs';
 import { promotePostMortem, promoteShippedProject } from './promoter.mjs';
 import { injectStrictCsp, runMobilePlaywrightQa } from './qa-runner.mjs';
@@ -278,7 +278,7 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       status: 'coding',
       stageIndex: 2,
       attempt: 1,
-      maxAttempts: 3,
+      maxAttempts: 5,
       qaScore: 0,
       qaSummary: `1차 개발 진행 중 (기획: ${badge})`,
       qaChecks: {},
@@ -572,7 +572,7 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
       return { continued: true, finishedProject: true };
     }
 
-    // CASE B: QA REJECT (< 80)
+    // CASE B: QA REJECT (< 88 Apple/Google Store Bar)
     state.totalRejections = (state.totalRejections || 0) + 1;
     const rejEntry = {
       attempt: draft.attempt,
@@ -584,15 +584,15 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
     draft.rejectionHistory = [...(draft.rejectionHistory || []), rejEntry];
     draft.qaFeedback = `${qaResult.summary}\n최종 수정 명령: ${qaResult.critique}`;
 
-    if (draft.attempt < 3) {
-      console.log(`[ZeroWon Engine] CROSS-AI QA REJECTED (${qaResult.score}/100, attempt ${draft.attempt}/3) -> Rework!`);
+    if (draft.attempt < 5) {
+      console.log(`[ZeroWon Engine] CROSS-AI QA REJECTED (${qaResult.score}/100, attempt ${draft.attempt}/5) -> Rework!`);
       draft.attempt += 1;
       draft.status = 'reworking';
       draft.stageIndex = 4;
       state.currentStage = 'REWORKING';
       state.activeAgent = '리드개발 민수';
-      setAgentStatus(state, 'qa-tera', `"${draft.title}" 크로스-AI ${qaResult.score}점 반려 (${draft.attempt - 1}차)`);
-      setAgentStatus(state, 'dev-minsu', `"${draft.title}" 심판 최종 수정 명령 반영 착수`);
+      setAgentStatus(state, 'qa-tera', `"${draft.title}" 크로스-AI ${qaResult.score}점 반려 (${draft.attempt - 1}/5차)`);
+      setAgentStatus(state, 'dev-minsu', `"${draft.title}" 스토어급 88점 돌파 위해 ${draft.attempt}차 재작업 착수`);
 
       if (!debateEvents.length) {
         events.push({
@@ -604,7 +604,7 @@ async function runSingleStep(state, llm, remoteCtx, pendingDirectives) {
           agentRole: '품질보증·레드팀',
           eventType: 'qa_reject',
           severity: 'warn',
-          message: `[${draft.attempt - 1}차 반려 · ${qaResult.score}점] "${draft.title}" 기준(80점) 미달 — 재수정 명령`,
+          message: `[${draft.attempt - 1}차 반려 · ${qaResult.score}점] "${draft.title}" 스토어 기준(88점) 미달 — 재수정 명령`,
           detail: qaResult.critique,
           score: qaResult.score,
           createdAt: nowIso(3000),

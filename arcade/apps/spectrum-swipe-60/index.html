@@ -2,183 +2,605 @@
 <html lang="ko">
 <head>
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
-<meta charset="UTF-8">
-<title>스펙트럼 스와이프</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<style>
-html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#111;color:#fff;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
-#canvas{position:absolute;top:0;left:0;width:100%;height:100%}
-.overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:rgba(0,0,0,0.6);z-index:2}
-button{min-height:48px;padding:0 20px;margin:8px;font-size:1rem;background:#222;border:none;border-radius:8px;color:#fff}
-#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;z-index:1;font-size:1rem}
-#score,#time{background:rgba(0,0,0,0.4);padding:4px 8px;border-radius:4px}
-#mute{position:absolute;bottom:8px;right:8px;min-height:48px;background:rgba(0,0,0,0.4);border:none;color:#fff}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230F172A'/><circle cx='11' cy='16' r='4' fill='%23FB7185'/><circle cx='21' cy='16' r='4' fill='%2334D399'/></svg>">
+  <title>스펙트럼 스와이프 — 60초 프리즘 체인</title>
+  <style>
+    :root {
+      --bg: #0a0a0e;
+      --surface: rgba(24, 26, 34, 0.88);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f5f5f7;
+      --muted: #98989f;
+    }
+    *, *::before, *::after { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent; touch-action: none;
+    }
+    body { display: flex; flex-direction: column; }
+    .zw-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+      background: rgba(10, 10, 14, 0.94); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .zw-topbar[hidden] { display: none; }
+    .zw-back {
+      display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1); color: #f5f5f7; text-decoration: none;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .zw-brand { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.05em; }
+    .shell {
+      flex: 1; min-height: 0; width: 100%; max-width: 460px; margin: 0 auto;
+      padding: 12px 14px max(16px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .hud {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center;
+    }
+    .hud-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 8px 12px; display: flex; flex-direction: column; gap: 1px;
+    }
+    .hud-box.center { align-items: center; min-width: 84px; }
+    .hud-box.right { align-items: flex-end; }
+    .hud-lbl { font-size: 0.64rem; font-weight: 700; color: var(--muted); }
+    .hud-val { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .chain-banner {
+      min-height: 32px; padding: 6px 14px; border-radius: 999px;
+      background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.22);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 0.8rem; font-weight: 800; color: #fde68a; letter-spacing: -0.01em;
+      text-align: center; word-break: keep-all;
+    }
+
+    .board-frame {
+      flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    }
+    canvas#board {
+      width: 100%; max-width: 380px; aspect-ratio: 1 / 1; display: block;
+      border-radius: 26px; background: radial-gradient(circle at 50% 35%, #171c2b 0%, #0e111a 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .foot-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .tip { font-size: 0.74rem; color: var(--muted); font-weight: 600; line-height: 1.35; word-break: keep-all; }
+    .pill-btn {
+      appearance: none; min-height: 40px; padding: 0 15px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .pill-btn:active { transform: scale(0.95); }
+
+    /* Sheets */
+    .overlay {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 20px 16px max(24px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(11,13,19,0.2) 0%, rgba(11,13,19,0.85) 60%, rgba(11,13,19,0.96) 100%);
+      transition: opacity 200ms;
+    }
+    .overlay.hidden { opacity: 0; pointer-events: none; }
+    .sheet {
+      width: min(390px, 100%); background: rgba(20, 23, 32, 0.92);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 28px;
+      padding: 24px 20px 20px; text-align: center;
+    }
+    .eyebrow { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; color: #34d399; }
+    .sheet h1, .sheet h2 { margin: 6px 0; font-size: 1.48rem; font-weight: 900; letter-spacing: -0.03em; word-break: keep-all; }
+    .sheet p { margin: 0 0 16px; font-size: 0.84rem; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stat { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 10px 6px; }
+    .stat span { display: block; font-size: 0.66rem; color: var(--muted); margin-bottom: 2px; }
+    .stat strong { font-size: 0.96rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rank {
+      display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 18px;
+      font-size: 1.85rem; font-weight: 900; margin-bottom: 8px;
+      background: linear-gradient(145deg, #34d399, #059669); color: #0a0a0c;
+    }
+    .cta {
+      appearance: none; width: 100%; min-height: 52px; border: 0; border-radius: 999px;
+      background: #ffffff; color: #0a0a0c; font-size: 1rem; font-weight: 800; cursor: pointer;
+    }
+    .cta:active { transform: scale(0.97); }
+  </style>
 </head>
 <body>
-<canvas id="canvas"></canvas>
-<div id="hud"><div id="score">점수:0</div><div id="time">시간:60</div></div>
-<div class="overlay" id="startScreen"><button id="startBtn">시작</button></div>
-<div class="overlay" id="endScreen" style="display:none"><div id="finalScore" style="margin-bottom:12px;font-size:1.2rem"></div><button id="restartBtn">다시 시작</button></div>
-<button id="mute">음소거</button>
-<script>
-(() => {
-    const canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d');
-    const dpr = window.devicePixelRatio || 1;
-    const colors = ['#ff3','#3ff','#f3f','#3f0','#0ff'];
-    let width, height, center;
-    const resize = () => {
-        width = canvas.clientWidth = window.innerWidth;
-        height = canvas.clientHeight = window.innerHeight;
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-        ctx.scale(dpr,dpr);
-        center = {x:width/2,y:height/2};
-    };
-    resize(); window.addEventListener('resize',resize);
-    // Audio
-    let audioCtx, masterGain, mute = false;
-    const initAudio = () => {
-        if (audioCtx) return;
-        audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-        masterGain = audioCtx.createGain();
-        masterGain.connect(audioCtx.destination);
-        try{ mute = JSON.parse(localStorage.getItem('mute'))||false; }catch(e){}
-        masterGain.gain.value = mute?0:1;
-        document.getElementById('mute').textContent = mute?'음소거 해제':'음소거';
-    };
-    const playTone = (freq, dur=0.1) => {
-        const osc = audioCtx.createOscillator();
-        osc.type='sine'; osc.frequency.value=freq;
-        osc.connect(masterGain);
-        osc.start();
-        osc.stop(audioCtx.currentTime+dur);
-    };
-    // Game state
-    let waves=[], particles=[], score=0, timeLeft=60, gameRunning=false, lastSpawn=0, spawnInterval=1200;
-    const maxWaveSpeed=2.5;
-    const waveRadius=20;
-    const swipe = {active:false, path:[], color:'#fff'};
-    const startBtn=document.getElementById('startBtn'), restartBtn=document.getElementById('restartBtn');
-    const startScreen=document.getElementById('startScreen'), endScreen=document.getElementById('endScreen');
-    const scoreEl=document.getElementById('score'), timeEl=document.getElementById('time');
-    const muteBtn=document.getElementById('mute');
-    const resetGame=()=>{waves=[];particles=[];score=0;timeLeft=60;lastSpawn=0; swipe.active=false; swipe.path=[];};
-    const startGame=()=>{resetGame(); gameRunning=true; startScreen.style.display='none'; endScreen.style.display='none'; lastTime=performance.now(); requestAnimationFrame(loop);};
-    const endGame=()=>{gameRunning=false; document.getElementById('finalScore').textContent=`최종 점수: ${score}`; endScreen.style.display='flex';};
-    // Wave spawning
-    const spawnWave=()=>{let edge=Math.floor(Math.random()*4), x,y,dx,dy;
-        if(edge===0){x=0;y=Math.random()*height;dx=1;dy=0;}
-        else if(edge===1){x=width;y=Math.random()*height;dx=-1;dy=0;}
-        else if(edge===2){x=Math.random()*width;y=0;dx=0;dy=1;}
-        else{x=Math.random()*width;y=height;dx=0;dy=-1;}
-        const speed=maxWaveSpeed*(0.5+Math.random()*0.5);
-        waves.push({x,y,dx:dx*speed,dy:dy*speed,color:colors[Math.floor(Math.random()*colors.length)],life:0});
-    };
-    // Particle
-    const addParticle=(x,y,c)=>{particles.push({x,y,life:30,color:c});};
-    // Main loop
-    let lastTime=0;
-    const loop=ts=>{
-        const delta=ts-lastTime; lastTime=ts;
-        if(!gameRunning) return;
-        // timer
-        timeLeft-=delta/1000;
-        if(timeLeft<=0){timeLeft=0; endGame(); return;}
-        timeEl.textContent=`시간: ${Math.ceil(timeLeft)}`;
-        // spawn waves
-        if(ts-lastSpawn>spawnInterval){spawnWave(); lastSpawn=ts;}
-        // update waves
-        waves.forEach(w=>{w.x+=w.dx; w.y+=w.dy; w.life++;});
-        waves = waves.filter(w=>w.x>-50&&w.x<width+50&&w.y>-50&&w.y<height+50);
-        // update particles
-        particles.forEach(p=>{p.life--;});
-        particles = particles.filter(p=>p.life>0);
-        // draw
-        ctx.clearRect(0,0,width,height);
-        // waves
-        waves.forEach(w=>{
-            ctx.beginPath(); ctx.arc(w.x,w.y,waveRadius,0,2*Math.PI);
-            ctx.fillStyle=w.color; ctx.shadowColor=w.color; ctx.shadowBlur=12;
-            ctx.fill(); ctx.shadowBlur=0;
-        });
-        // swipe line
-        if(swipe.active && swipe.path.length>1){
-            ctx.strokeStyle=swipe.color; ctx.lineWidth=6; ctx.lineCap='round';
-            ctx.beginPath(); ctx.moveTo(...swipe.path[0]);
-            for(let i=1;i<swipe.path.length;i++) ctx.lineTo(...swipe.path[i]);
-            ctx.stroke();
-        }
-        // particles
-        particles.forEach(p=>{
-            ctx.globalAlpha=p.life/30;
-            ctx.fillStyle=p.color;
-            ctx.beginPath(); ctx.arc(p.x,p.y,4,0,2*Math.PI);
-            ctx.fill();
-            ctx.globalAlpha=1;
-        });
-        // collision detection
-        if(swipe.active){
-            const lastPt=swipe.path[swipe.path.length-1];
-            for(let i=waves.length-1;i>=0;i--){
-                const w=waves[i];
-                const dx=lastPt[0]-w.x, dy=lastPt[1]-w.y;
-                const dist=Math.hypot(dx,dy);
-                if(dist<waveRadius+12){
-                    // color match chance 60%
-                    const match=Math.random()<0.6;
-                    const pts=match?10:5;
-                    score+=pts;
-                    scoreEl.textContent=`점수:${score}`;
-                    addParticle(w.x,w.y,w.color);
-                    playTone(match?800:400);
-                    // chain spawn
-                    for(let c=0;c<2;c++) spawnWave();
-                    waves.splice(i,1);
-                }
-            }
-        }
-        requestAnimationFrame(loop);
-    };
-    // Pointer handling
-    const onPointerDown=e=>{
-        initAudio(); if(audioCtx.state==='suspended') audioCtx.resume();
-        const rect=canvas.getBoundingClientRect();
-        const x=e.clientX-rect.left, y=e.clientY-rect.top;
-        const d=Math.hypot(x-center.x,y-center.y);
-        if(d<50 && !swipe.active){
-            swipe.active=true; swipe.path=[[x,y]];
-            swipe.color=colors[Math.floor(Math.random()*colors.length)];
-            playTone(300);
-        }
-    };
-    const onPointerMove=e=>{
-        if(!swipe.active) return;
-        const rect=canvas.getBoundingClientRect();
-        const x=e.clientX-rect.left, y=e.clientY-rect.top;
-        swipe.path.push([x,y]);
-        if(swipe.path.length>30) swipe.path.shift();
-    };
-    const onPointerUp=e=>{
-        if(swipe.active){ swipe.active=false; swipe.path=[]; }
-    };
-    canvas.addEventListener('pointerdown',onPointerDown);
-    canvas.addEventListener('pointermove',onPointerMove);
-    canvas.addEventListener('pointerup',onPointerUp);
-    canvas.addEventListener('pointercancel',onPointerUp);
-    // UI
-    startBtn.addEventListener('click',startGame);
-    restartBtn.addEventListener('click',startGame);
-    muteBtn.addEventListener('click',()=>{
-        mute=!mute;
-        if(masterGain) masterGain.gain.value=mute?0:1;
-        muteBtn.textContent=mute?'음소거 해제':'음소거';
-        try{ localStorage.setItem('mute',JSON.stringify(mute)); }catch(e){}
-    });
-})();
-</script>
+  <div class="zw-topbar" id="zw-topbar" hidden>
+    <a class="zw-back" href="../../index.html">← 스토어</a>
+    <span class="zw-brand">SPECTRUM SWIPE</span>
+  </div>
+  <div class="shell">
+    <div class="hud">
+      <div class="hud-box"><span class="hud-lbl">점수</span><span class="hud-val" id="scoreVal">0</span></div>
+      <div class="hud-box center"><span class="hud-lbl">시간</span><span class="hud-val" id="timeVal">60.0</span></div>
+      <div class="hud-box right"><span class="hud-lbl">최고 기록</span><span class="hud-val" id="bestVal">0</span></div>
+    </div>
 
-<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
-<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+    <div class="chain-banner" id="chainBanner">같은 색 프리즘을 스와이프로 연결하세요 (사각형 루프 = 전체 폭발!)</div>
+
+    <div class="board-frame">
+      <canvas id="board"></canvas>
+    </div>
+
+    <div class="foot-bar">
+      <span class="tip">Tip: 같은 색 4개로 사각형을 닫으면 보드 전체 동색 폭발!</span>
+      <button type="button" class="pill-btn" id="muteBtn">소리 켜짐</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="startSheet">
+    <div class="sheet">
+      <span class="eyebrow">TACTILE PRISM PUZZLE</span>
+      <h1>스펙트럼 스와이프</h1>
+      <p>인접한 같은 색 프리즘을 한 손가락으로 이어 터뜨리세요.<br><strong>사각형 루프</strong>를 완성하면 같은 색 전체가 폭발하며 +3초 보너스!</p>
+      <div class="stats">
+        <div class="stat"><span>최고 점수</span><strong id="startBest">0</strong></div>
+        <div class="stat"><span>규칙</span><strong>6×6 체인</strong></div>
+        <div class="stat"><span>보너스</span><strong>루프 +3초</strong></div>
+      </div>
+      <button type="button" class="cta" id="startBtn">60초 퍼즐 시작</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endSheet">
+    <div class="sheet">
+      <div class="rank" id="rankBadge">S</div>
+      <h2 id="endTitle">시간 종료!</h2>
+      <p id="endSub">환상적인 스펙트럼 연쇄였습니다.</p>
+      <div class="stats">
+        <div class="stat"><span>최종 점수</span><strong id="endScore">0</strong></div>
+        <div class="stat"><span>최장 체인</span><strong id="endChain">0</strong></div>
+        <div class="stat"><span>루프 폭발</span><strong id="endLoops">0</strong></div>
+      </div>
+      <button type="button" class="cta" id="restartBtn">다시 도전하기</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const N = 6;
+      const COLORS = [
+        { fill: '#fb7185', glow: 'rgba(251,113,133,0.55)', hi: '#ffe4e6' }, // Coral
+        { fill: '#fbbf24', glow: 'rgba(251,191,36,0.55)',  hi: '#fef3c7' }, // Gold
+        { fill: '#34d399', glow: 'rgba(52,211,153,0.55)',  hi: '#d1fae5' }, // Mint
+        { fill: '#38bdf8', glow: 'rgba(56,189,248,0.55)',  hi: '#e0f2fe' }, // Sky
+      ];
+      const NOTES = [293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+
+      const canvas = document.getElementById('board');
+      const ctx = canvas.getContext('2d');
+      const scoreEl = document.getElementById('scoreVal');
+      const timeEl = document.getElementById('timeVal');
+      const bestEl = document.getElementById('bestVal');
+      const startBestEl = document.getElementById('startBest');
+      const chainBanner = document.getElementById('chainBanner');
+      const muteBtn = document.getElementById('muteBtn');
+      const startSheet = document.getElementById('startSheet');
+      const endSheet = document.getElementById('endSheet');
+
+      let SIZE = 360, CELL = 56, PAD = 12, DPR = 2;
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        SIZE = Math.max(260, Math.round(rect.width));
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = SIZE * DPR;
+        canvas.height = SIZE * DPR;
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        PAD = Math.round(SIZE * 0.045);
+        CELL = (SIZE - PAD * 2) / N;
+      }
+
+      let bestScore = 0, muted = false;
+      try {
+        bestScore = Number(localStorage.getItem('zw_spec_best') || 0) || 0;
+        muted = localStorage.getItem('zw_spec_mute') === '1';
+      } catch {}
+      bestEl.textContent = bestScore.toLocaleString();
+      startBestEl.textContent = bestScore.toLocaleString();
+      muteBtn.textContent = muted ? '음소거' : '소리 켜짐';
+
+      let ac = null;
+      function ensureAudio() {
+        if (!ac) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) ac = new Ctx();
+        }
+        if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+      }
+      function playNote(stepIdx, isBoom = false) {
+        if (muted || !ac) return;
+        const now = ac.currentTime;
+        const freq = NOTES[Math.min(stepIdx, NOTES.length - 1)] * (isBoom ? 1.5 : 1);
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = isBoom ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(freq, now);
+        if (isBoom) o.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.25);
+        g.gain.setValueAtTime(isBoom ? 0.2 : 0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (isBoom ? 0.35 : 0.18));
+        o.connect(g); g.connect(ac.destination);
+        o.start(now); o.stop(now + (isBoom ? 0.36 : 0.2));
+      }
+
+      // Grid state with animated Y drop offsets
+      let grid = [];
+      let path = [];
+      let isSquareLoop = false;
+      let dragging = false;
+      let pointer = { x: 0, y: 0 };
+      let mode = 'title';
+      let score = 0, timeLeft = 60, maxChain = 0, loops = 0, shake = 0;
+      let particles = [];
+      let popups = [];
+
+      function cellCenter(r, c) {
+        return { x: PAD + (c + 0.5) * CELL, y: PAD + (r + 0.5) * CELL };
+      }
+
+      function initBoard() {
+        grid = [];
+        for (let r = 0; r < N; r++) {
+          const row = [];
+          for (let c = 0; c < N; c++) {
+            row.push({
+              color: Math.floor(Math.random() * COLORS.length),
+              yOff: -(N - r) * CELL * 0.4,
+              scale: 1,
+            });
+          }
+          grid.push(row);
+        }
+      }
+
+      function startGame() {
+        ensureAudio();
+        mode = 'playing';
+        score = 0; timeLeft = 60; maxChain = 0; loops = 0; shake = 0;
+        path = []; isSquareLoop = false; particles = []; popups = [];
+        scoreEl.textContent = '0';
+        timeEl.textContent = '60.0';
+        chainBanner.textContent = '같은 색 프리즘을 스와이프로 연결하세요!';
+        initBoard();
+        startSheet.classList.add('hidden');
+        endSheet.classList.add('hidden');
+      }
+
+      function endGame() {
+        mode = 'over';
+        dragging = false;
+        path = [];
+        if (score > bestScore) {
+          bestScore = score;
+          bestEl.textContent = bestScore.toLocaleString();
+          startBestEl.textContent = bestScore.toLocaleString();
+          try { localStorage.setItem('zw_spec_best', String(bestScore)); } catch {}
+        }
+        const rank = score >= 4500 ? 'S' : score >= 2800 ? 'A' : score >= 1400 ? 'B' : 'C';
+        document.getElementById('rankBadge').textContent = rank;
+        document.getElementById('endScore').textContent = score.toLocaleString();
+        document.getElementById('endChain').textContent = `${maxChain}연쇄`;
+        document.getElementById('endLoops').textContent = `${loops}회`;
+        endSheet.classList.remove('hidden');
+      }
+
+      function hitCell(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        pointer = { x, y };
+        const c = Math.floor((x - PAD) / CELL);
+        const r = Math.floor((y - PAD) / CELL);
+        if (r < 0 || r >= N || c < 0 || c >= N) return null;
+        const center = cellCenter(r, c);
+        if (Math.hypot(x - center.x, y - center.y) > CELL * 0.48) return null;
+        return { r, c };
+      }
+
+      function spawnBurst(r, c, colorIdx, count = 10) {
+        const { x, y } = cellCenter(r, c);
+        const col = COLORS[colorIdx].fill;
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 60 + Math.random() * 170;
+          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 2.5 + Math.random() * 3, life: 1, col });
+        }
+      }
+
+      function commitChain() {
+        if (path.length < 2) {
+          path = [];
+          isSquareLoop = false;
+          return;
+        }
+        const colorIdx = grid[path[0].r][path[0].c].color;
+        const toClear = new Set();
+        if (isSquareLoop) {
+          loops += 1;
+          timeLeft = Math.min(60, timeLeft + 3);
+          shake = 10;
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (grid[r][c].color === colorIdx) toClear.add(`${r},${c}`);
+            }
+          }
+          playNote(8, true);
+        } else {
+          for (const p of path) toClear.add(`${p.r},${p.c}`);
+          playNote(Math.min(7, path.length), path.length >= 5);
+        }
+
+        const count = toClear.size;
+        maxChain = Math.max(maxChain, count);
+        const pts = count * count * (isSquareLoop ? 35 : 22);
+        score += pts;
+        scoreEl.textContent = score.toLocaleString();
+
+        const last = path[path.length - 1];
+        const center = cellCenter(last.r, last.c);
+        popups.push({
+          x: center.x,
+          y: center.y,
+          text: isSquareLoop ? `SUPER LOOP! +${pts} (+3s)` : `${count} CHAIN +${pts}`,
+          col: isSquareLoop ? '#fde68a' : '#ffffff',
+          life: 1,
+        });
+        chainBanner.textContent = isSquareLoop
+          ? `슈퍼 루프 폭발! 동색 ${count}개 전체 클리어 (+3초)`
+          : `${count}연쇄 성공! +${pts}점`;
+
+        for (const key of toClear) {
+          const [r, c] = key.split(',').map(Number);
+          spawnBurst(r, c, colorIdx, isSquareLoop ? 14 : 9);
+          grid[r][c] = null;
+        }
+
+        // Gravity collapse + refill
+        for (let c = 0; c < N; c++) {
+          let writeR = N - 1;
+          for (let r = N - 1; r >= 0; r--) {
+            if (grid[r][c]) {
+              const item = grid[r][c];
+              if (writeR !== r) {
+                item.yOff -= (writeR - r) * CELL;
+                grid[writeR][c] = item;
+                grid[r][c] = null;
+              }
+              writeR--;
+            }
+          }
+          for (let r = writeR; r >= 0; r--) {
+            grid[r][c] = {
+              color: Math.floor(Math.random() * COLORS.length),
+              yOff: -(writeR - r + 1.5) * CELL,
+              scale: 1,
+            };
+          }
+        }
+
+        path = [];
+        isSquareLoop = false;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        ensureAudio();
+        if (mode !== 'playing') return;
+        const cell = hitCell(e.clientX, e.clientY);
+        if (!cell) return;
+        dragging = true;
+        path = [cell];
+        isSquareLoop = false;
+        grid[cell.r][cell.c].scale = 1.25;
+        playNote(0);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging || mode !== 'playing') return;
+        const cell = hitCell(e.clientX, e.clientY);
+        if (!cell || !path.length) return;
+        const prev = path[path.length - 1];
+        if (prev.r === cell.r && prev.c === cell.c) return;
+
+        // Backtrack step
+        if (path.length >= 2) {
+          const back = path[path.length - 2];
+          if (back.r === cell.r && back.c === cell.c) {
+            path.pop();
+            isSquareLoop = false;
+            playNote(Math.max(0, path.length - 1));
+            return;
+          }
+        }
+
+        // Must be orthogonal neighbor & same color
+        const manhattan = Math.abs(prev.r - cell.r) + Math.abs(prev.c - cell.c);
+        if (manhattan !== 1) return;
+        if (grid[cell.r][cell.c].color !== grid[path[0].r][path[0].c].color) return;
+
+        const existingIdx = path.findIndex((p) => p.r === cell.r && p.c === cell.c);
+        if (existingIdx !== -1) {
+          if (path.length >= 4 && !isSquareLoop) {
+            isSquareLoop = true;
+            path.push(cell);
+            playNote(7, true);
+            chainBanner.textContent = '★ 루프 완성! 손을 떼면 같은 색 전체 폭발!';
+          }
+          return;
+        }
+        if (isSquareLoop) return;
+        path.push(cell);
+        grid[cell.r][cell.c].scale = 1.25;
+        playNote(path.length - 1);
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        commitChain();
+      });
+
+      document.getElementById('startBtn').addEventListener('click', startGame);
+      document.getElementById('restartBtn').addEventListener('click', startGame);
+      muteBtn.addEventListener('click', () => {
+        ensureAudio();
+        muted = !muted;
+        muteBtn.textContent = muted ? '음소거' : '소리 켜짐';
+        try { localStorage.setItem('zw_spec_mute', muted ? '1' : '0'); } catch {}
+      });
+
+      resize();
+      window.addEventListener('resize', resize);
+      initBoard();
+
+      let lastTs = performance.now();
+      function loop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (mode === 'playing') {
+          timeLeft -= dt;
+          if (timeLeft <= 0) {
+            timeLeft = 0;
+            timeEl.textContent = '0.0';
+            endGame();
+          } else {
+            timeEl.textContent = timeLeft.toFixed(1);
+          }
+        }
+
+        shake = Math.max(0, shake - dt * 26);
+
+        // Animate gem drop & spring scale
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const g = grid[r][c];
+            if (!g) continue;
+            g.yOff *= Math.pow(0.001, dt);
+            if (Math.abs(g.yOff) < 0.5) g.yOff = 0;
+            g.scale += (1 - g.scale) * Math.min(1, dt * 12);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vx *= 0.93; p.vy *= 0.93;
+          p.life -= dt * 2.1;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pp = popups[i];
+          pp.y -= 34 * dt; pp.life -= dt * 1.3;
+          if (pp.life <= 0) popups.splice(i, 1);
+        }
+
+        // Draw
+        ctx.save();
+        ctx.clearRect(0, 0, SIZE, SIZE);
+        if (shake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        }
+
+        // Subtle board grid dots
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const { x, y } = cellCenter(r, c);
+            ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Connection line
+        if (path.length > 0) {
+          const col = COLORS[grid[path[0].r][path[0].c].color];
+          ctx.save();
+          ctx.strokeStyle = isSquareLoop ? '#fde68a' : col.fill;
+          ctx.lineWidth = isSquareLoop ? 10 : 7;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.shadowColor = col.glow;
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          const first = cellCenter(path[0].r, path[0].c);
+          ctx.moveTo(first.x, first.y);
+          for (let i = 1; i < path.length; i++) {
+            const pt = cellCenter(path[i].r, path[i].c);
+            ctx.lineTo(pt.x, pt.y);
+          }
+          if (dragging && !isSquareLoop) {
+            ctx.lineTo(pointer.x, pointer.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Prism Orbs
+        const rad = CELL * 0.34;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const g = grid[r][c];
+            if (!g) continue;
+            const col = COLORS[g.color];
+            const { x, y } = cellCenter(r, c);
+            const selected = path.some((p) => p.r === r && p.c === c);
+            const drawR = rad * g.scale * (selected ? 1.12 : 1);
+            const drawY = y + g.yOff;
+
+            ctx.save();
+            ctx.shadowColor = col.glow;
+            ctx.shadowBlur = selected ? 20 : 10;
+            const grad = ctx.createRadialGradient(x - drawR * 0.3, drawY - drawR * 0.3, 2, x, drawY, drawR);
+            grad.addColorStop(0, col.hi);
+            grad.addColorStop(0.45, col.fill);
+            grad.addColorStop(1, col.fill);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, drawY, drawR, 0, Math.PI * 2);
+            ctx.fill();
+            if (selected) {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        // Particles & Popups
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'center';
+        ctx.font = '800 14px -apple-system, BlinkMacSystemFont, sans-serif';
+        for (const pp of popups) {
+          ctx.globalAlpha = Math.max(0, pp.life);
+          ctx.fillStyle = pp.col;
+          ctx.fillText(pp.text, pp.x, pp.y);
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+
+  <script>(function(){try{var p=new URLSearchParams(location.search);if(window.self===window.top&&!p.has('embed')){var b=document.getElementById('zw-topbar');if(b)b.hidden=false;}}catch(e){}})();</script>
 </body>
 </html>

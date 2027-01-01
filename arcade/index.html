@@ -2,233 +2,918 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark light">
-  <meta name="description" content="자본금 0원 24시간 자율 AI 앱·게임 공방 ZeroWon Studio에서 QA 80점을 돌파한 무료 모바일 웹게임과 인터랙티브 툴 아케이드">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0A0A0C">
+  <meta name="description" content="로그인 없이 바로 플레이! 크로스-AI 교차 검수를 통과한 무료 모바일 미니게임·유틸리티 스토어 ZeroWon Studio">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ZeroWon Studio — 24시간 AI 모바일 아케이드">
-  <meta property="og:description" content="로그인 없이 바로 플레이! AI 에이전트 5인이 24시간 기획·개발·까칠한 QA 반려를 거쳐 출시한 모바일 신작 모음.">
+  <meta property="og:title" content="ZeroWon 미니앱 스토어 — 무료 모바일 게임 · 유틸">
+  <meta property="og:description" content="설치·로그인 없이 1초 만에 바로 실행되는 AI 공방 검증 미니게임 & 포켓 유틸리티">
   <meta property="og:url" content="https://zerowon-arcade.cloud.run/">
-  <title>ZeroWon Studio — 24시간 AI 모바일 아케이드</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161619'/><text x='16' y='22' text-anchor='middle' fill='%23f59e0b' font-size='18' font-weight='800' font-family='sans-serif'>Z</text></svg>">
+  <title>ZeroWon 미니앱 스토어</title>
   <style>
-    :root { color-scheme: dark light; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; background: #0a0f1a; color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
-      line-height: 1.5;
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0c;
+      --surface: #161619;
+      --surface-2: #1f1f24;
+      --surface-3: #2c2c32;
+      --hairline: rgba(255, 255, 255, 0.08);
+      --hairline-strong: rgba(255, 255, 255, 0.14);
+      --text: #f5f5f7;
+      --text-2: #98989f;
+      --text-3: #68686f;
     }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
-    h1 { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; }
-    .sub { margin: 4px 0 0; color: #94a3b8; font-size: 0.9rem; }
-    .hq-btn {
-      display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
-      border-radius: 999px; background: #0284c7; color: #fff; text-decoration: none; font-weight: 800; font-size: 0.88rem;
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', system-ui, sans-serif;
+      line-height: 1.45; -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent; overflow-x: clip;
     }
-    .stats {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;
+    .visually-hidden {
+      position: absolute !important; width: 1px !important; height: 1px !important;
+      margin: -1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important;
     }
-    .stat { background: #121a2b; border: 1px solid #253352; border-radius: 14px; padding: 12px; text-align: center; }
-    .stat span { display: block; font-size: 0.75rem; color: #94a3b8; }
-    .stat strong { font-size: 1.4rem; font-weight: 900; }
-    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    @media (min-width: 660px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-    .card { background: #121a2b; border: 1px solid #253352; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
-    .thumb-link { display: block; aspect-ratio: 16 / 9; background: #182338; overflow: hidden; }
-    .thumb-link img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
-    .badge { font-size: 0.74rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #1a2640; color: #cbd5e1; }
-    .badge-game { color: #c084fc; }
-    .badge-util { color: #38bdf8; }
-    .badge-qa { color: #34d399; }
-    h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
-    p { margin: 0; font-size: 0.86rem; color: #94a3b8; }
-    .play-btn {
-      margin-top: auto; display: inline-flex; align-items: center; justify-content: center;
-      min-height: 48px; border-radius: 12px; background: linear-gradient(135deg, #0284c7, #6366f1);
-      color: #fff; text-decoration: none; font-weight: 800; font-size: 0.92rem;
+    :where(a, button, input):focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+    /* Sticky Glass Header */
+    .store-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(10, 10, 12, 0.8);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom: 1px solid var(--hairline);
+      padding-top: env(safe-area-inset-top);
     }
+    .header-inner {
+      max-width: 720px; margin: 0 auto; height: 54px; padding: 0 16px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    }
+    .header-badge {
+      justify-self: start; display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      background: var(--surface); border: 1px solid var(--hairline); color: var(--text-2);
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #30d158; }
+    .header-title {
+      margin: 0; font-size: 1.04rem; font-weight: 700; letter-spacing: -0.025em; text-align: center;
+    }
+    .header-count {
+      justify-self: end; font-size: 0.76rem; font-weight: 700; color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    main {
+      max-width: 720px; margin: 0 auto;
+      padding: 14px 16px calc(112px + env(safe-area-inset-bottom));
+    }
+    .tab-view { display: flex; flex-direction: column; gap: 22px; }
+    .tab-view[hidden] { display: none !important; }
+
+    /* Top Quality Lab Banner (Reference photo-3) */
+    .lab-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface); border: 1px solid var(--hairline);
+      border-radius: 20px; padding: 16px 18px;
+    }
+    .lab-eyebrow { display: block; font-size: 0.74rem; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+    .lab-title { margin: 0; font-size: 0.98rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.38; word-break: keep-all; }
+
+    /* Featured Editorial Carousel (Reference photo-3) */
+    .carousel-track {
+      display: flex; gap: 12px; margin: 0 -16px; padding: 0 16px 4px;
+      overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+      scrollbar-width: none; touch-action: manipulation;
+    }
+    .carousel-track::-webkit-scrollbar { display: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      .carousel-track { scroll-behavior: smooth; }
+    }
+    .hero-slide {
+      flex: 0 0 88%; min-width: 0; max-width: 440px; scroll-snap-align: center;
+      border-radius: 24px; padding: 20px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 12px; align-items: center;
+      min-height: 224px; overflow: hidden;
+    }
+    .tone-warm { background: linear-gradient(155deg, #322c23 0%, #221f19 100%); }
+    .tone-slate { background: linear-gradient(155deg, #1d2635 0%, #141a24 100%); }
+    .tone-forest { background: linear-gradient(155deg, #192b24 0%, #121e1a 100%); }
+    .tone-amber { background: linear-gradient(155deg, #2e241b 0%, #1d1713 100%); }
+
+    .hero-copy { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .hero-kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.76rem; font-weight: 700; color: rgba(255, 255, 255, 0.78);
+    }
+    .kicker-badge {
+      width: 20px; height: 20px; border-radius: 7px; background: #30d158; color: #0a0a0c;
+      display: inline-grid; place-items: center; font-size: 0.7rem; font-weight: 900;
+    }
+    .hero-title {
+      margin: 0; font-size: 1.28rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.24; color: #fff;
+      word-break: keep-all;
+    }
+    .hero-desc {
+      margin: 0; font-size: 0.79rem; color: rgba(245, 245, 247, 0.74); line-height: 1.44;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      word-break: keep-all;
+    }
+    .hero-cta-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+    .hero-mini-icon { border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.14); flex-shrink: 0; }
+    .hero-device {
+      height: 200px; border-radius: 18px; overflow: hidden;
+      background: #0d0e12; border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48);
+    }
+    .hero-device img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+
+    /* Recent Horizontal Squircle Strip (Reference photo-3) */
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .sec-head h2 { margin: 0; font-size: 1.22rem; font-weight: 800; letter-spacing: -0.03em; }
+    .sec-head-sm h2 { font-size: 0.92rem; font-weight: 700; color: var(--text-2); }
+    .sec-link { font-size: 0.82rem; color: var(--text-2); font-weight: 600; text-decoration: none; }
+
+    .recent-strip {
+      display: flex; gap: 14px; margin: 0 -16px; padding: 2px 16px;
+      overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+    }
+    .recent-strip::-webkit-scrollbar { display: none; }
+    .recent-item {
+      flex: 0 0 66px; scroll-snap-align: start;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      text-decoration: none; color: var(--text-2);
+    }
+    .recent-icon { border-radius: 15px; border: 1px solid var(--hairline); display: block; }
+    .recent-name {
+      font-size: 0.72rem; font-weight: 600; text-align: center;
+      width: 66px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Discover Tall Preview Carousel (Reference photo-2 & photo-3) */
+    .discover-card {
+      flex: 0 0 78%; min-width: 0; width: 78%; max-width: 304px; scroll-snap-align: start;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .discover-preview {
+      position: relative; display: block; height: 296px; border-radius: 22px; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--hairline); text-decoration: none;
+    }
+    .discover-preview img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+    .discover-qa-chip {
+      position: absolute; top: 12px; right: 12px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+      background: rgba(10, 10, 12, 0.76); backdrop-filter: blur(10px);
+      color: #86efac; border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .discover-footer { display: flex; align-items: center; gap: 10px; padding: 0 2px; min-width: 0; width: 100%; }
+
+    /* Native App Store List Rows (Reference photo-1 & photo-2) */
+    .app-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+    .app-row {
+      display: flex; align-items: center; gap: 14px; padding: 11px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .app-row:last-child { border-bottom: 0; }
+    .row-icon { border-radius: 14px; border: 1px solid var(--hairline); flex-shrink: 0; display: block; }
+    .row-icon-sm { border-radius: 12px; }
+    .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .row-title {
+      margin: 0; font-size: 0.98rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .row-sub {
+      margin: 0; font-size: 0.8rem; color: var(--text-2);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pill-btn {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; min-width: 62px; padding: 0 16px; border-radius: 999px;
+      background: var(--surface-3); color: #ffffff; text-decoration: none;
+      font-size: 0.84rem; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+      border: 0; cursor: pointer; touch-action: manipulation;
+      transition: background 140ms ease-out, scale 140ms ease-out;
+    }
+    .pill-btn:hover { background: #3b3b44; }
+    .pill-btn:active { scale: 0.95; }
+    .pill-btn-light { background: rgba(255, 255, 255, 0.16); color: #ffffff; backdrop-filter: blur(8px); }
+
+    /* Search Panel */
+    .search-box {
+      width: 100%; min-height: 46px; padding: 0 16px; border-radius: 14px;
+      background: var(--surface); border: 1px solid var(--hairline-strong);
+      color: var(--text); font: inherit; font-size: 0.95rem;
+    }
+    .search-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-btn {
+      min-height: 34px; padding: 0 13px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--hairline);
+      color: var(--text-2); font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+
+    /* Floating iOS 26 Liquid Glass Bottom Dock (Reference photo-2 & photo-3) */
+    .dock-wrap {
+      position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 60; display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto; width: min(368px, 100%); padding: 6px; border-radius: 999px;
+      background: rgba(26, 26, 30, 0.82);
+      backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    }
+    .dock-btn {
+      appearance: none; border: 0; background: transparent; color: var(--text-2);
+      border-radius: 999px; min-height: 50px; padding: 6px 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 0.68rem; font-weight: 700; cursor: pointer; touch-action: manipulation;
+      transition: background 150ms ease-out, color 150ms ease-out, scale 140ms ease-out;
+    }
+    .dock-btn:active { scale: 0.94; }
+    .dock-btn[aria-selected="true"] { color: #ffffff; background: rgba(255, 255, 255, 0.14); }
+
+    /* Native Full-Screen App Player Sheet */
+    dialog.player-dialog {
+      width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;
+      margin: 0; padding: 0; border: 0; background: #0a0a0c; color: #fff; overflow: hidden;
+    }
+    dialog.player-dialog[open] { display: flex; flex-direction: column; }
+    dialog.player-dialog:modal { overscroll-behavior: contain; }
+    dialog.player-dialog::backdrop { background: rgba(0, 0, 0, 0.85); overflow: hidden; overscroll-behavior: contain; }
+    .player-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+      background: rgba(18, 18, 22, 0.92); border-bottom: 1px solid var(--hairline);
+    }
+    .player-title {
+      margin: 0; font-size: 0.94rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .player-frame { flex: 1; width: 100%; border: 0; background: #0a0a0c; }
+    .empty-msg { padding: 36px 16px; text-align: center; color: var(--text-2); font-size: 0.88rem; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>ZeroWon Studio 아케이드</h1>
-        <p class="sub">자본금 0원 · 24시간 자율 AI 공방에서 까칠한 QA 80점을 돌파한 모바일 신작들</p>
-      </div>
-    </header>
-
-    <div class="stats">
-      <div class="stat"><span>정식 출시</span><strong>10</strong></div>
-      <div class="stat"><span>공식 폐기</span><strong>6</strong></div>
-      <div class="stat"><span>가동 사이클</span><strong>16</strong></div>
+  <header class="store-header">
+    <div class="header-inner">
+      <span class="header-badge"><span class="live-dot" aria-hidden="true"></span>24/7 AI 공방</span>
+      <h1 class="header-title">미니앱 스토어</h1>
+      <span class="header-count">10개 무료</span>
     </div>
+  </header>
 
-    <main class="grid">
-      
-      <article class="card">
-        <a href="apps/blackout-grid-triage-60/index.html" class="thumb-link">
-          <img src="apps/blackout-grid-triage-60/screenshot.png" alt="블랙아웃 그리드: 60초 모바일 미리보기" loading="lazy">
-        </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-game">모바일 미니게임 팀</span>
-            <span class="badge badge-qa">QA 82점</span>
-            <span class="badge">0회 반려 극복</span>
+  <main>
+    <!-- TAB 1: FEATURED / RECOMMENDED -->
+    <section id="view-featured" class="tab-view" role="tabpanel" aria-labelledby="nav-featured">
+      <article class="lab-banner">
+        <div>
+          <span class="lab-eyebrow">ZERO-WON QUALITY LAB</span>
+          <h2 class="lab-title">크로스-AI 교차 검수 통과작만 등재 · 설치 없이 1초 실행</h2>
+        </div>
+        <svg viewBox="0 0 72 72" width="54" height="54" fill="none" aria-hidden="true">
+          <circle cx="48" cy="22" r="14" fill="#F59E0B"/>
+          <path d="M48 16L49.9 19.9L54.2 20.5L51.1 23.5L51.8 27.8L48 25.8L44.2 27.8L44.9 23.5L41.8 20.5L46.1 19.9L48 16Z" fill="#FFFBEB"/>
+          <g transform="rotate(-10 34 48)">
+            <rect x="8" y="34" width="48" height="28" rx="8" fill="#3B82F6"/>
+            <path d="M18 45H38M18 52H31" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.88"/>
+          </g>
+        </svg>
+      </article>
+
+      <section aria-roledescription="carousel" aria-label="에디터 추천 작품">
+        <div class="carousel-track" tabindex="0" role="group" aria-label="추천 슬라이드">
+          
+      <article class="hero-slide tone-warm" role="group" aria-roledescription="slide" aria-label="1 / 4">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="kicker-badge" aria-hidden="true">★</span>
+            <span>에디터 추천 게임</span>
           </div>
-          <h2>블랙아웃 그리드: 60초</h2>
-          <p>어둠 속에서 에너지 배분을 결정해 도시를 구하라. 한 번의 선택이 명암을 바꾼다.</p>
-          <a href="apps/blackout-grid-triage-60/index.html" class="play-btn">모바일에서 바로 플레이</a>
+          <h2 class="hero-title">코스믹 코어 수호</h2>
+          <p class="hero-desc">프리즘 실드를 360° 회전시켜 운석을 패링하고 피버 콤보를 터뜨리는 60초 궤도 아케이드</p>
+          <div class="hero-cta-row">
+            <img src="apps/hologram-kiosk-60/icon.svg" alt="" class="hero-mini-icon" width="42" height="42" loading="eager">
+            <a href="apps/hologram-kiosk-60/index.html" class="pill-btn pill-btn-light" data-open-app="apps/hologram-kiosk-60/index.html" data-app-title="코스믹 코어 수호">시작</a>
+          </div>
+        </div>
+        <div class="hero-device" aria-hidden="true">
+          <img src="apps/hologram-kiosk-60/screenshot.png" alt="" loading="eager">
         </div>
       </article>
 
-      <article class="card">
-        <a href="apps/slime-merge-blast-60/index.html" class="thumb-link">
-          <img src="apps/slime-merge-blast-60/screenshot.png" alt="점균 병합: 1분 서바이벌 모바일 미리보기" loading="lazy">
-        </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-game">모바일 미니게임 팀</span>
-            <span class="badge badge-qa">QA 85점</span>
-            <span class="badge">0회 반려 극복</span>
+      <article class="hero-slide tone-slate" role="group" aria-roledescription="slide" aria-label="2 / 4">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="kicker-badge" aria-hidden="true">★</span>
+            <span>에디터 추천 유틸</span>
           </div>
-          <h2>점균 병합: 1분 서바이벌</h2>
-          <p>터치로 점균을 합쳐서 터뜨려 침입자를 막아내는 60초 물리 퍼즐 액션</p>
-          <a href="apps/slime-merge-blast-60/index.html" class="play-btn">모바일에서 바로 플레이</a>
+          <h2 class="hero-title">포켓 비트 스튜디오</h2>
+          <p class="hero-desc">바이닐 비주얼라이저와 16스텝 실리콘 패드, 라이브 로즈 코드로 만드는 포켓 로파이 머신</p>
+          <div class="hero-cta-row">
+            <img src="apps/vinyl-loop-shift/icon.svg" alt="" class="hero-mini-icon" width="42" height="42" loading="eager">
+            <a href="apps/vinyl-loop-shift/index.html" class="pill-btn pill-btn-light" data-open-app="apps/vinyl-loop-shift/index.html" data-app-title="포켓 비트 스튜디오">시작</a>
+          </div>
+        </div>
+        <div class="hero-device" aria-hidden="true">
+          <img src="apps/vinyl-loop-shift/screenshot.png" alt="" loading="lazy">
         </div>
       </article>
 
-      <article class="card">
-        <a href="apps/vinyl-loop-shift/index.html" class="thumb-link">
-          <img src="apps/vinyl-loop-shift/screenshot.png" alt="반짝이 빙글: 로파이 루프 시프트 모바일 미리보기" loading="lazy">
-        </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-util">유틸·장난감 팀</span>
-            <span class="badge badge-qa">QA 83점</span>
-            <span class="badge">0회 반려 극복</span>
+      <article class="hero-slide tone-forest" role="group" aria-roledescription="slide" aria-label="3 / 4">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="kicker-badge" aria-hidden="true">★</span>
+            <span>에디터 추천 게임</span>
           </div>
-          <h2>반짝이 빙글: 로파이 루프 시프트</h2>
-          <p>16스텝 그루브 위에 '미스' 오탐을 타며 즉석에서 로파이 비트를 완성하세요.</p>
-          <a href="apps/vinyl-loop-shift/index.html" class="play-btn">모바일에서 바로 플레이</a>
+          <h2 class="hero-title">슬라임 머지 블라스트</h2>
+          <p class="hero-desc">말랑한 젤리 슬라임을 떨어뜨려 같은 색끼리 합체·진화시키는 60초 물리 아케이드</p>
+          <div class="hero-cta-row">
+            <img src="apps/slime-merge-blast-60/icon.svg" alt="" class="hero-mini-icon" width="42" height="42" loading="eager">
+            <a href="apps/slime-merge-blast-60/index.html" class="pill-btn pill-btn-light" data-open-app="apps/slime-merge-blast-60/index.html" data-app-title="슬라임 머지 블라스트">시작</a>
+          </div>
+        </div>
+        <div class="hero-device" aria-hidden="true">
+          <img src="apps/slime-merge-blast-60/screenshot.png" alt="" loading="lazy">
         </div>
       </article>
 
-      <article class="card">
-        <a href="apps/mosaic-morse-stamp-studio/index.html" class="thumb-link">
-          <img src="apps/mosaic-morse-stamp-studio/screenshot.png" alt="픽셀 모스부호 스탬프 메이커 모바일 미리보기" loading="lazy">
-        </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-util">유틸·장난감 팀</span>
-            <span class="badge badge-qa">QA 96점</span>
-            <span class="badge">1회 반려 극복</span>
+      <article class="hero-slide tone-amber" role="group" aria-roledescription="slide" aria-label="4 / 4">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="kicker-badge" aria-hidden="true">★</span>
+            <span>에디터 추천 유틸</span>
           </div>
-          <h2>픽셀 모스부호 스탬프 메이커</h2>
-          <p>픽셀을 찍어 문자를 만들고, 바로 소리의 형태로 바꿀 수 있는 1분 창작 플레이.</p>
-          <a href="apps/mosaic-morse-stamp-studio/index.html" class="play-btn">모바일에서 바로 플레이</a>
+          <h2 class="hero-title">픽셀 모스 스탬프</h2>
+          <p class="hero-desc">7×7 LED 픽셀 매트릭스를 찍어 실시간 모스부호와 텔레그래프 톤으로 발신하는 스튜디오</p>
+          <div class="hero-cta-row">
+            <img src="apps/mosaic-morse-stamp-studio/icon.svg" alt="" class="hero-mini-icon" width="42" height="42" loading="eager">
+            <a href="apps/mosaic-morse-stamp-studio/index.html" class="pill-btn pill-btn-light" data-open-app="apps/mosaic-morse-stamp-studio/index.html" data-app-title="픽셀 모스 스탬프">시작</a>
+          </div>
+        </div>
+        <div class="hero-device" aria-hidden="true">
+          <img src="apps/mosaic-morse-stamp-studio/screenshot.png" alt="" loading="lazy">
+        </div>
+      </article>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head sec-head-sm"><h2>최근 출시</h2></div>
+        <div class="recent-strip">
+      <a href="apps/blackout-grid-triage-60/index.html" class="recent-item" data-open-app="apps/blackout-grid-triage-60/index.html" data-app-title="블랙아웃 그리드: 60초">
+        <img src="apps/blackout-grid-triage-60/icon.svg" alt="" class="recent-icon" width="58" height="58" loading="lazy">
+        <span class="recent-name">블랙아웃 그리드: 60초</span>
+      </a>
+
+      <a href="apps/slime-merge-blast-60/index.html" class="recent-item" data-open-app="apps/slime-merge-blast-60/index.html" data-app-title="슬라임 머지 블라스트">
+        <img src="apps/slime-merge-blast-60/icon.svg" alt="" class="recent-icon" width="58" height="58" loading="lazy">
+        <span class="recent-name">슬라임 머지 블라스트</span>
+      </a>
+
+      <a href="apps/vinyl-loop-shift/index.html" class="recent-item" data-open-app="apps/vinyl-loop-shift/index.html" data-app-title="포켓 비트 스튜디오">
+        <img src="apps/vinyl-loop-shift/icon.svg" alt="" class="recent-icon" width="58" height="58" loading="lazy">
+        <span class="recent-name">포켓 비트 스튜디오</span>
+      </a>
+
+      <a href="apps/mosaic-morse-stamp-studio/index.html" class="recent-item" data-open-app="apps/mosaic-morse-stamp-studio/index.html" data-app-title="픽셀 모스 스탬프">
+        <img src="apps/mosaic-morse-stamp-studio/icon.svg" alt="" class="recent-icon" width="58" height="58" loading="lazy">
+        <span class="recent-name">픽셀 모스 스탬프</span>
+      </a>
+
+      <a href="apps/hologram-kiosk-60/index.html" class="recent-item" data-open-app="apps/hologram-kiosk-60/index.html" data-app-title="코스믹 코어 수호">
+        <img src="apps/hologram-kiosk-60/icon.svg" alt="" class="recent-icon" width="58" height="58" loading="lazy">
+        <span class="recent-name">코스믹 코어 수호</span>
+      </a>
+
+      <a href="apps/lumina-wave-draw-01/index.html" class="recent-item" data-open-app="apps/lumina-wave-draw-01/index.html" data-app-title="빛 파동 드로우">
+        <img src="apps/lumina-wave-draw-01/icon.svg" alt="" class="recent-icon" width="58" height="58" loading="lazy">
+        <span class="recent-name">빛 파동 드로우</span>
+      </a>
+
+      <a href="apps/touch-rhythm-sketch-01/index.html" class="recent-item" data-open-app="apps/touch-rhythm-sketch-01/index.html" data-app-title="터치 리듬 스케치">
+        <img src="apps/touch-rhythm-sketch-01/icon.svg" alt="" class="recent-icon" width="58" height="58" loading="lazy">
+        <span class="recent-name">터치 리듬 스케치</span>
+      </a>
+
+      <a href="apps/spectrum-swipe-60/index.html" class="recent-item" data-open-app="apps/spectrum-swipe-60/index.html" data-app-title="스펙트럼 스와이프">
+        <img src="apps/spectrum-swipe-60/icon.svg" alt="" class="recent-icon" width="58" height="58" loading="lazy">
+        <span class="recent-name">스펙트럼 스와이프</span>
+      </a></div>
+      </section>
+
+      <section aria-roledescription="carousel" aria-label="새로운 발견">
+        <div class="sec-head">
+          <h2>새로운 발견 ›</h2>
+        </div>
+        <div class="carousel-track" tabindex="0" role="group" aria-label="새로운 발견 카드">
+          
+      <article class="discover-card" role="group" aria-roledescription="slide" aria-label="1 / 6">
+        <a href="apps/hologram-kiosk-60/index.html" class="discover-preview" data-open-app="apps/hologram-kiosk-60/index.html" data-app-title="코스믹 코어 수호">
+          <img src="apps/hologram-kiosk-60/screenshot.png" alt="코스믹 코어 수호 모바일 미리보기" loading="lazy">
+          <span class="discover-qa-chip">QA 97점</span>
+        </a>
+        <div class="discover-footer">
+          <img src="apps/hologram-kiosk-60/icon.svg" alt="" class="row-icon row-icon-sm" width="46" height="46" loading="lazy">
+          <div class="row-text">
+            <h3 class="row-title">코스믹 코어 수호</h3>
+            <p class="row-sub">프리즘 실드를 360° 회전시켜 운석을 패링하고 피버 콤보를 터뜨리는 60초 궤도 아케이드</p>
+          </div>
+          <a href="apps/hologram-kiosk-60/index.html" class="pill-btn" data-open-app="apps/hologram-kiosk-60/index.html" data-app-title="코스믹 코어 수호">시작</a>
         </div>
       </article>
 
-      <article class="card">
-        <a href="apps/hologram-kiosk-60/index.html" class="thumb-link">
-          <img src="apps/hologram-kiosk-60/screenshot.png" alt="홀로그램 부스 60초 모바일 미리보기" loading="lazy">
+      <article class="discover-card" role="group" aria-roledescription="slide" aria-label="2 / 6">
+        <a href="apps/vinyl-loop-shift/index.html" class="discover-preview" data-open-app="apps/vinyl-loop-shift/index.html" data-app-title="포켓 비트 스튜디오">
+          <img src="apps/vinyl-loop-shift/screenshot.png" alt="포켓 비트 스튜디오 모바일 미리보기" loading="lazy">
+          <span class="discover-qa-chip">QA 96점</span>
         </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-game">모바일 미니게임 팀</span>
-            <span class="badge badge-qa">QA 85점</span>
-            <span class="badge">0회 반려 극복</span>
+        <div class="discover-footer">
+          <img src="apps/vinyl-loop-shift/icon.svg" alt="" class="row-icon row-icon-sm" width="46" height="46" loading="lazy">
+          <div class="row-text">
+            <h3 class="row-title">포켓 비트 스튜디오</h3>
+            <p class="row-sub">바이닐 비주얼라이저와 16스텝 실리콘 패드, 라이브 로즈 코드로 만드는 포켓 로파이 머신</p>
           </div>
-          <h2>홀로그램 부스 60초</h2>
-          <p>매순간 뜨는 위기 창을 연타로 처리하며 부스를 유지하세요.</p>
-          <a href="apps/hologram-kiosk-60/index.html" class="play-btn">모바일에서 바로 플레이</a>
+          <a href="apps/vinyl-loop-shift/index.html" class="pill-btn" data-open-app="apps/vinyl-loop-shift/index.html" data-app-title="포켓 비트 스튜디오">시작</a>
         </div>
       </article>
 
-      <article class="card">
-        <a href="apps/lumina-wave-draw-01/index.html" class="thumb-link">
-          <img src="apps/lumina-wave-draw-01/screenshot.png" alt="빛 파동 드로우 모바일 미리보기" loading="lazy">
+      <article class="discover-card" role="group" aria-roledescription="slide" aria-label="3 / 6">
+        <a href="apps/slime-merge-blast-60/index.html" class="discover-preview" data-open-app="apps/slime-merge-blast-60/index.html" data-app-title="슬라임 머지 블라스트">
+          <img src="apps/slime-merge-blast-60/screenshot.png" alt="슬라임 머지 블라스트 모바일 미리보기" loading="lazy">
+          <span class="discover-qa-chip">QA 95점</span>
         </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-util">유틸·장난감 팀</span>
-            <span class="badge badge-qa">QA 85점</span>
-            <span class="badge">2회 반려 극복</span>
+        <div class="discover-footer">
+          <img src="apps/slime-merge-blast-60/icon.svg" alt="" class="row-icon row-icon-sm" width="46" height="46" loading="lazy">
+          <div class="row-text">
+            <h3 class="row-title">슬라임 머지 블라스트</h3>
+            <p class="row-sub">말랑한 젤리 슬라임을 떨어뜨려 같은 색끼리 합체·진화시키는 60초 물리 아케이드</p>
           </div>
-          <h2>빛 파동 드로우</h2>
-          <p>손가락으로 그린 선이 파동이 되어 사운드와 빛을 연출합니다.</p>
-          <a href="apps/lumina-wave-draw-01/index.html" class="play-btn">모바일에서 바로 플레이</a>
+          <a href="apps/slime-merge-blast-60/index.html" class="pill-btn" data-open-app="apps/slime-merge-blast-60/index.html" data-app-title="슬라임 머지 블라스트">시작</a>
         </div>
       </article>
 
-      <article class="card">
-        <a href="apps/touch-rhythm-sketch-01/index.html" class="thumb-link">
+      <article class="discover-card" role="group" aria-roledescription="slide" aria-label="4 / 6">
+        <a href="apps/mosaic-morse-stamp-studio/index.html" class="discover-preview" data-open-app="apps/mosaic-morse-stamp-studio/index.html" data-app-title="픽셀 모스 스탬프">
+          <img src="apps/mosaic-morse-stamp-studio/screenshot.png" alt="픽셀 모스 스탬프 모바일 미리보기" loading="lazy">
+          <span class="discover-qa-chip">QA 94점</span>
+        </a>
+        <div class="discover-footer">
+          <img src="apps/mosaic-morse-stamp-studio/icon.svg" alt="" class="row-icon row-icon-sm" width="46" height="46" loading="lazy">
+          <div class="row-text">
+            <h3 class="row-title">픽셀 모스 스탬프</h3>
+            <p class="row-sub">7×7 LED 픽셀 매트릭스를 찍어 실시간 모스부호와 텔레그래프 톤으로 발신하는 스튜디오</p>
+          </div>
+          <a href="apps/mosaic-morse-stamp-studio/index.html" class="pill-btn" data-open-app="apps/mosaic-morse-stamp-studio/index.html" data-app-title="픽셀 모스 스탬프">시작</a>
+        </div>
+      </article>
+
+      <article class="discover-card" role="group" aria-roledescription="slide" aria-label="5 / 6">
+        <a href="apps/touch-rhythm-sketch-01/index.html" class="discover-preview" data-open-app="apps/touch-rhythm-sketch-01/index.html" data-app-title="터치 리듬 스케치">
           <img src="apps/touch-rhythm-sketch-01/screenshot.png" alt="터치 리듬 스케치 모바일 미리보기" loading="lazy">
+          <span class="discover-qa-chip">QA 93점</span>
         </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-util">유틸·장난감 팀</span>
-            <span class="badge badge-qa">QA 89점</span>
-            <span class="badge">0회 반려 극복</span>
+        <div class="discover-footer">
+          <img src="apps/touch-rhythm-sketch-01/icon.svg" alt="" class="row-icon row-icon-sm" width="46" height="46" loading="lazy">
+          <div class="row-text">
+            <h3 class="row-title">터치 리듬 스케치</h3>
+            <p class="row-sub">4개 궤도 링을 탭해 킥·스네어·칼림바·별빛 벨 폴리리듬을 즉흥 작곡하는 오비탈 시퀀서</p>
           </div>
-          <h2>터치 리듬 스케치</h2>
-          <p>엄지 하나로 그린 선이 리듬이 되고, 색과 파동이 어우러지는 1분 체험</p>
-          <a href="apps/touch-rhythm-sketch-01/index.html" class="play-btn">모바일에서 바로 플레이</a>
+          <a href="apps/touch-rhythm-sketch-01/index.html" class="pill-btn" data-open-app="apps/touch-rhythm-sketch-01/index.html" data-app-title="터치 리듬 스케치">시작</a>
         </div>
       </article>
 
-      <article class="card">
-        <a href="apps/spectrum-swipe-60/index.html" class="thumb-link">
+      <article class="discover-card" role="group" aria-roledescription="slide" aria-label="6 / 6">
+        <a href="apps/spectrum-swipe-60/index.html" class="discover-preview" data-open-app="apps/spectrum-swipe-60/index.html" data-app-title="스펙트럼 스와이프">
           <img src="apps/spectrum-swipe-60/screenshot.png" alt="스펙트럼 스와이프 모바일 미리보기" loading="lazy">
+          <span class="discover-qa-chip">QA 93점</span>
         </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-game">모바일 미니게임 팀</span>
-            <span class="badge badge-qa">QA 81점</span>
-            <span class="badge">2회 반려 극복</span>
+        <div class="discover-footer">
+          <img src="apps/spectrum-swipe-60/icon.svg" alt="" class="row-icon row-icon-sm" width="46" height="46" loading="lazy">
+          <div class="row-text">
+            <h3 class="row-title">스펙트럼 스와이프</h3>
+            <p class="row-sub">6×6 프리즘 젬을 한 손 스와이프로 연결하고 사각형 루프로 보드를 폭발시키는 60초 퍼즐</p>
           </div>
-          <h2>스펙트럼 스와이프</h2>
-          <p>색 파동을 따라 손가락으로 스와이프해 리듬을 완성하는 1분 터치 퍼즐</p>
-          <a href="apps/spectrum-swipe-60/index.html" class="play-btn">모바일에서 바로 플레이</a>
+          <a href="apps/spectrum-swipe-60/index.html" class="pill-btn" data-open-app="apps/spectrum-swipe-60/index.html" data-app-title="스펙트럼 스와이프">시작</a>
         </div>
       </article>
+        </div>
+      </section>
 
-      <article class="card">
-        <a href="apps/neon-pulse-tap/index.html" class="thumb-link">
-          <img src="apps/neon-pulse-tap/preview.svg" alt="네온 펄스 탭 모바일 미리보기" loading="lazy">
-        </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-game">모바일 미니게임 팀</span>
-            <span class="badge badge-qa">QA 91점</span>
-            <span class="badge">1회 반려 극복</span>
-          </div>
-          <h2>네온 펄스 탭</h2>
-          <p>수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임</p>
-          <a href="apps/neon-pulse-tap/index.html" class="play-btn">모바일에서 바로 플레이</a>
+      <section>
+        <div class="sec-head">
+          <h2>신규 미니앱 ›</h2>
         </div>
-      </article>
+        <ul class="app-list">
+      <li class="app-row" data-dept="game" data-search="블랙아웃 그리드: 60초 어둠 속에서 에너지 배분을 결정해 도시를 구하라. 한 번의 선택이 명암을 바꾼다. 도시의 3x3 전력 그리드에서 &#39;수요 스파이크&#39;가 랜덤하게 발생합니다. 플레이어는 제한된 &#39;발전 용량 바&#39;를 각 구역에 할당해 수요를 충족해야 합니다. 용량이 부족하면 해당 구역은 암전되고, 연쇄 과부하로 건물이 손상됩니다. 단순한 색상/리듬 조작이 아닌, 자원 할당과 위기 우선순위 결정에 초점을 맞춘 추상 경영 시뮬레이터입니다. 게임">
+        <img src="apps/blackout-grid-triage-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">블랙아웃 그리드: 60초</h3>
+          <p class="row-sub">어둠 속에서 에너지 배분을 결정해 도시를 구하라. 한 번의 선택이 명암을 바꾼다.</p>
+        </div>
+        <a href="apps/blackout-grid-triage-60/index.html" class="pill-btn" data-open-app="apps/blackout-grid-triage-60/index.html" data-app-title="블랙아웃 그리드: 60초">시작</a>
+      </li>
 
-      <article class="card">
-        <a href="apps/zen-synth-focus/index.html" class="thumb-link">
-          <img src="apps/zen-synth-focus/preview.svg" alt="포켓 앰비언트 신스 모바일 미리보기" loading="lazy">
-        </a>
-        <div class="body">
-          <div class="badges">
-            <span class="badge badge-util">유틸·장난감 팀</span>
-            <span class="badge badge-qa">QA 87점</span>
-            <span class="badge">2회 반려 극복</span>
-          </div>
-          <h2>포켓 앰비언트 신스</h2>
-          <p>화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머</p>
-          <a href="apps/zen-synth-focus/index.html" class="play-btn">모바일에서 바로 플레이</a>
+      <li class="app-row" data-dept="game" data-search="슬라임 머지 블라스트 말랑한 젤리 슬라임을 떨어뜨려 같은 색끼리 합체·진화시키는 60초 물리 아케이드 일반적인 포탑 배치 대신, 하단 슬롯에 점균을 드래그해 합성을 유도하고, 합성된 점균을 좌측 침입 방향으로 탭하여 탄환처럼 발사하는 역발상 메카닉입니다. 합성 레벨에 따라 점균의 질량과 폭발 반경이 달라지며, 제한된 1분 동안 침입자를 제로로 만들 수 있는지 검증하는 전략적 리소스 관리가 핵심입니다. 게임">
+        <img src="apps/slime-merge-blast-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">슬라임 머지 블라스트</h3>
+          <p class="row-sub">말랑한 젤리 슬라임을 떨어뜨려 같은 색끼리 합체·진화시키는 60초 물리 아케이드</p>
         </div>
-      </article>
-    </main>
-  </div>
+        <a href="apps/slime-merge-blast-60/index.html" class="pill-btn" data-open-app="apps/slime-merge-blast-60/index.html" data-app-title="슬라임 머지 블라스트">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="포켓 비트 스튜디오 바이닐 비주얼라이저와 16스텝 실리콘 패드, 라이브 로즈 코드로 만드는 포켓 로파이 머신 기존 시퀀서처럼 빈 스텝을 채우는 방식이 아닌, 미리 깔린 16beat 그루브에서 &#39;의도하지 않은 오탐(미스)&#39;의 타이밍을 읽는 메카닉입니다. 특정 박자에서 발생하는 미세한 오탐을 엄지로 정확하게 &#39;캡처&#39;해야만 그 음원이 실제 드럼/신스 신스로 변환되어 루프에 삽입됩니다. 60초간 얼마나 정교하게 &#39;실수&#39;를 음악으로 승화시킬 수 있는지를 겨루는 역발상 창작 툴입니다. 유틸">
+        <img src="apps/vinyl-loop-shift/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">포켓 비트 스튜디오</h3>
+          <p class="row-sub">바이닐 비주얼라이저와 16스텝 실리콘 패드, 라이브 로즈 코드로 만드는 포켓 로파이 머신</p>
+        </div>
+        <a href="apps/vinyl-loop-shift/index.html" class="pill-btn" data-open-app="apps/vinyl-loop-shift/index.html" data-app-title="포켓 비트 스튜디오">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="픽셀 모스 스탬프 7×7 led 픽셀 매트릭스를 찍어 실시간 모스부호와 텔레그래프 톤으로 발신하는 스튜디오 기존의 선 그리기나 단순 타자가 아님. 사용자가 격자(5x5)에서 픽셀을 선택해 자문(알파벳/숫자)을 완성하면, 완성된 패턴이 즉시 모스부호(baudot/morse)로 변환되어 시각적 점선과 청각적 부저음으로 동시에 출력되는 창작/유틸 하이브리드 메카닉입니다. 유틸">
+        <img src="apps/mosaic-morse-stamp-studio/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">픽셀 모스 스탬프</h3>
+          <p class="row-sub">7×7 LED 픽셀 매트릭스를 찍어 실시간 모스부호와 텔레그래프 톤으로 발신하는 스튜디오</p>
+        </div>
+        <a href="apps/mosaic-morse-stamp-studio/index.html" class="pill-btn" data-open-app="apps/mosaic-morse-stamp-studio/index.html" data-app-title="픽셀 모스 스탬프">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="코스믹 코어 수호 프리즘 실드를 360° 회전시켜 운석을 패링하고 피버 콤보를 터뜨리는 60초 궤도 아케이드 지능형 홀로그램 고객들이 부스 앞에 줄을 서고, 무작위로 &#39;고장&#39;, &#39;행동&#39;, &#39;버그&#39; 등 위기 팝업이 뜹니다. 각각 다른 탭 횟수(1~3회)가 필요하며, 연속 성공 시 &#39;호감도&#39; 게이지가 쌓여 보상을 주는 코어 루프입니다. 1분 안에 최대한 많은 고객을 안정적으로 응대하는 것입니다. 게임">
+        <img src="apps/hologram-kiosk-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">코스믹 코어 수호</h3>
+          <p class="row-sub">프리즘 실드를 360° 회전시켜 운석을 패링하고 피버 콤보를 터뜨리는 60초 궤도 아케이드</p>
+        </div>
+        <a href="apps/hologram-kiosk-60/index.html" class="pill-btn" data-open-app="apps/hologram-kiosk-60/index.html" data-app-title="코스믹 코어 수호">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="빛 파동 드로우 손끝으로 그리는 하모닉 오로라 리본과 3종 코드 스케일 실시간 신스 캔버스 사용자가 화면에 자유곡선을 그리면 그 형태를 실시간 파동 데이터로 변환해, 파동이 전파되는 동시에 색채와 입자 효과가 퍼진다. 파동 속도·진폭·필터는 터치 길게 누르기와 드래그 압력(터치 면적)으로 미세 조정 가능해, 매번 새로운 시각·청각 체험을 만든다. 유틸">
+        <img src="apps/lumina-wave-draw-01/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">빛 파동 드로우</h3>
+          <p class="row-sub">손끝으로 그리는 하모닉 오로라 리본과 3종 코드 스케일 실시간 신스 캔버스</p>
+        </div>
+        <a href="apps/lumina-wave-draw-01/index.html" class="pill-btn" data-open-app="apps/lumina-wave-draw-01/index.html" data-app-title="빛 파동 드로우">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="터치 리듬 스케치 4개 궤도 링을 탭해 킥·스네어·칼림바·별빛 벨 폴리리듬을 즉흥 작곡하는 오비탈 시퀀서 사용자는 화면을 한 손 엄지로 드래그해 연속 선을 그린다. 선의 속도는 음높이로, 곡률은 필터 컷오프와 볼륨으로 매핑해 즉시 사운드가 합성된다. 터치 해제 시 선이 애니메이션으로 흘러가며 녹음된 멜로디가 재생되고, 60초 이내에 자동 종료돼 짧고 강렬한 창작 체험을 제공한다. 유틸">
+        <img src="apps/touch-rhythm-sketch-01/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">터치 리듬 스케치</h3>
+          <p class="row-sub">4개 궤도 링을 탭해 킥·스네어·칼림바·별빛 벨 폴리리듬을 즉흥 작곡하는 오비탈 시퀀서</p>
+        </div>
+        <a href="apps/touch-rhythm-sketch-01/index.html" class="pill-btn" data-open-app="apps/touch-rhythm-sketch-01/index.html" data-app-title="터치 리듬 스케치">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="스펙트럼 스와이프 6×6 프리즘 젬을 한 손 스와이프로 연결하고 사각형 루프로 보드를 폭발시키는 60초 퍼즐 화면 가장자리에서 무작위 색 파동이 발사되고, 플레이어는 중앙에서 시작해 파동을 따라 엄지 스와이프로 연결한다. 스와이프 길이와 타이밍에 따라 파동이 연쇄 반응을 일으켜 점수를 올리고, 60초 안에 가능한 한 많은 연쇄를 달성한다. 색 매칭과 리듬 감각이 핵심 차별점이다. 게임">
+        <img src="apps/spectrum-swipe-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">스펙트럼 스와이프</h3>
+          <p class="row-sub">6×6 프리즘 젬을 한 손 스와이프로 연결하고 사각형 루프로 보드를 폭발시키는 60초 퍼즐</p>
+        </div>
+        <a href="apps/spectrum-swipe-60/index.html" class="pill-btn" data-open-app="apps/spectrum-swipe-60/index.html" data-app-title="스펙트럼 스와이프">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="네온 펄스 탭 수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임  게임">
+        <img src="apps/neon-pulse-tap/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">네온 펄스 탭</h3>
+          <p class="row-sub">수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임</p>
+        </div>
+        <a href="apps/neon-pulse-tap/index.html" class="pill-btn" data-open-app="apps/neon-pulse-tap/index.html" data-app-title="네온 펄스 탭">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="포켓 앰비언트 신스 화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머  유틸">
+        <img src="apps/zen-synth-focus/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">포켓 앰비언트 신스</h3>
+          <p class="row-sub">화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머</p>
+        </div>
+        <a href="apps/zen-synth-focus/index.html" class="pill-btn" data-open-app="apps/zen-synth-focus/index.html" data-app-title="포켓 앰비언트 신스">시작</a>
+      </li></ul>
+      </section>
+    </section>
+
+    <!-- TAB 2: GAMES -->
+    <section id="view-games" class="tab-view" role="tabpanel" aria-labelledby="nav-games" hidden>
+      <div class="sec-head"><h2>모바일 미니게임</h2><span class="sec-link">터치 퍼스트</span></div>
+      <ul class="app-list">
+      <li class="app-row" data-dept="game" data-search="블랙아웃 그리드: 60초 어둠 속에서 에너지 배분을 결정해 도시를 구하라. 한 번의 선택이 명암을 바꾼다. 도시의 3x3 전력 그리드에서 &#39;수요 스파이크&#39;가 랜덤하게 발생합니다. 플레이어는 제한된 &#39;발전 용량 바&#39;를 각 구역에 할당해 수요를 충족해야 합니다. 용량이 부족하면 해당 구역은 암전되고, 연쇄 과부하로 건물이 손상됩니다. 단순한 색상/리듬 조작이 아닌, 자원 할당과 위기 우선순위 결정에 초점을 맞춘 추상 경영 시뮬레이터입니다. 게임">
+        <img src="apps/blackout-grid-triage-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">블랙아웃 그리드: 60초</h3>
+          <p class="row-sub">어둠 속에서 에너지 배분을 결정해 도시를 구하라. 한 번의 선택이 명암을 바꾼다.</p>
+        </div>
+        <a href="apps/blackout-grid-triage-60/index.html" class="pill-btn" data-open-app="apps/blackout-grid-triage-60/index.html" data-app-title="블랙아웃 그리드: 60초">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="슬라임 머지 블라스트 말랑한 젤리 슬라임을 떨어뜨려 같은 색끼리 합체·진화시키는 60초 물리 아케이드 일반적인 포탑 배치 대신, 하단 슬롯에 점균을 드래그해 합성을 유도하고, 합성된 점균을 좌측 침입 방향으로 탭하여 탄환처럼 발사하는 역발상 메카닉입니다. 합성 레벨에 따라 점균의 질량과 폭발 반경이 달라지며, 제한된 1분 동안 침입자를 제로로 만들 수 있는지 검증하는 전략적 리소스 관리가 핵심입니다. 게임">
+        <img src="apps/slime-merge-blast-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">슬라임 머지 블라스트</h3>
+          <p class="row-sub">말랑한 젤리 슬라임을 떨어뜨려 같은 색끼리 합체·진화시키는 60초 물리 아케이드</p>
+        </div>
+        <a href="apps/slime-merge-blast-60/index.html" class="pill-btn" data-open-app="apps/slime-merge-blast-60/index.html" data-app-title="슬라임 머지 블라스트">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="코스믹 코어 수호 프리즘 실드를 360° 회전시켜 운석을 패링하고 피버 콤보를 터뜨리는 60초 궤도 아케이드 지능형 홀로그램 고객들이 부스 앞에 줄을 서고, 무작위로 &#39;고장&#39;, &#39;행동&#39;, &#39;버그&#39; 등 위기 팝업이 뜹니다. 각각 다른 탭 횟수(1~3회)가 필요하며, 연속 성공 시 &#39;호감도&#39; 게이지가 쌓여 보상을 주는 코어 루프입니다. 1분 안에 최대한 많은 고객을 안정적으로 응대하는 것입니다. 게임">
+        <img src="apps/hologram-kiosk-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">코스믹 코어 수호</h3>
+          <p class="row-sub">프리즘 실드를 360° 회전시켜 운석을 패링하고 피버 콤보를 터뜨리는 60초 궤도 아케이드</p>
+        </div>
+        <a href="apps/hologram-kiosk-60/index.html" class="pill-btn" data-open-app="apps/hologram-kiosk-60/index.html" data-app-title="코스믹 코어 수호">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="스펙트럼 스와이프 6×6 프리즘 젬을 한 손 스와이프로 연결하고 사각형 루프로 보드를 폭발시키는 60초 퍼즐 화면 가장자리에서 무작위 색 파동이 발사되고, 플레이어는 중앙에서 시작해 파동을 따라 엄지 스와이프로 연결한다. 스와이프 길이와 타이밍에 따라 파동이 연쇄 반응을 일으켜 점수를 올리고, 60초 안에 가능한 한 많은 연쇄를 달성한다. 색 매칭과 리듬 감각이 핵심 차별점이다. 게임">
+        <img src="apps/spectrum-swipe-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">스펙트럼 스와이프</h3>
+          <p class="row-sub">6×6 프리즘 젬을 한 손 스와이프로 연결하고 사각형 루프로 보드를 폭발시키는 60초 퍼즐</p>
+        </div>
+        <a href="apps/spectrum-swipe-60/index.html" class="pill-btn" data-open-app="apps/spectrum-swipe-60/index.html" data-app-title="스펙트럼 스와이프">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="네온 펄스 탭 수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임  게임">
+        <img src="apps/neon-pulse-tap/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">네온 펄스 탭</h3>
+          <p class="row-sub">수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임</p>
+        </div>
+        <a href="apps/neon-pulse-tap/index.html" class="pill-btn" data-open-app="apps/neon-pulse-tap/index.html" data-app-title="네온 펄스 탭">시작</a>
+      </li></ul>
+    </section>
+
+    <!-- TAB 3: UTILITIES -->
+    <section id="view-utils" class="tab-view" role="tabpanel" aria-labelledby="nav-utils" hidden>
+      <div class="sec-head"><h2>유틸 · 포켓 툴</h2><span class="sec-link">오프라인 즉시 실행</span></div>
+      <ul class="app-list">
+      <li class="app-row" data-dept="utility" data-search="포켓 비트 스튜디오 바이닐 비주얼라이저와 16스텝 실리콘 패드, 라이브 로즈 코드로 만드는 포켓 로파이 머신 기존 시퀀서처럼 빈 스텝을 채우는 방식이 아닌, 미리 깔린 16beat 그루브에서 &#39;의도하지 않은 오탐(미스)&#39;의 타이밍을 읽는 메카닉입니다. 특정 박자에서 발생하는 미세한 오탐을 엄지로 정확하게 &#39;캡처&#39;해야만 그 음원이 실제 드럼/신스 신스로 변환되어 루프에 삽입됩니다. 60초간 얼마나 정교하게 &#39;실수&#39;를 음악으로 승화시킬 수 있는지를 겨루는 역발상 창작 툴입니다. 유틸">
+        <img src="apps/vinyl-loop-shift/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">포켓 비트 스튜디오</h3>
+          <p class="row-sub">바이닐 비주얼라이저와 16스텝 실리콘 패드, 라이브 로즈 코드로 만드는 포켓 로파이 머신</p>
+        </div>
+        <a href="apps/vinyl-loop-shift/index.html" class="pill-btn" data-open-app="apps/vinyl-loop-shift/index.html" data-app-title="포켓 비트 스튜디오">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="픽셀 모스 스탬프 7×7 led 픽셀 매트릭스를 찍어 실시간 모스부호와 텔레그래프 톤으로 발신하는 스튜디오 기존의 선 그리기나 단순 타자가 아님. 사용자가 격자(5x5)에서 픽셀을 선택해 자문(알파벳/숫자)을 완성하면, 완성된 패턴이 즉시 모스부호(baudot/morse)로 변환되어 시각적 점선과 청각적 부저음으로 동시에 출력되는 창작/유틸 하이브리드 메카닉입니다. 유틸">
+        <img src="apps/mosaic-morse-stamp-studio/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">픽셀 모스 스탬프</h3>
+          <p class="row-sub">7×7 LED 픽셀 매트릭스를 찍어 실시간 모스부호와 텔레그래프 톤으로 발신하는 스튜디오</p>
+        </div>
+        <a href="apps/mosaic-morse-stamp-studio/index.html" class="pill-btn" data-open-app="apps/mosaic-morse-stamp-studio/index.html" data-app-title="픽셀 모스 스탬프">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="빛 파동 드로우 손끝으로 그리는 하모닉 오로라 리본과 3종 코드 스케일 실시간 신스 캔버스 사용자가 화면에 자유곡선을 그리면 그 형태를 실시간 파동 데이터로 변환해, 파동이 전파되는 동시에 색채와 입자 효과가 퍼진다. 파동 속도·진폭·필터는 터치 길게 누르기와 드래그 압력(터치 면적)으로 미세 조정 가능해, 매번 새로운 시각·청각 체험을 만든다. 유틸">
+        <img src="apps/lumina-wave-draw-01/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">빛 파동 드로우</h3>
+          <p class="row-sub">손끝으로 그리는 하모닉 오로라 리본과 3종 코드 스케일 실시간 신스 캔버스</p>
+        </div>
+        <a href="apps/lumina-wave-draw-01/index.html" class="pill-btn" data-open-app="apps/lumina-wave-draw-01/index.html" data-app-title="빛 파동 드로우">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="터치 리듬 스케치 4개 궤도 링을 탭해 킥·스네어·칼림바·별빛 벨 폴리리듬을 즉흥 작곡하는 오비탈 시퀀서 사용자는 화면을 한 손 엄지로 드래그해 연속 선을 그린다. 선의 속도는 음높이로, 곡률은 필터 컷오프와 볼륨으로 매핑해 즉시 사운드가 합성된다. 터치 해제 시 선이 애니메이션으로 흘러가며 녹음된 멜로디가 재생되고, 60초 이내에 자동 종료돼 짧고 강렬한 창작 체험을 제공한다. 유틸">
+        <img src="apps/touch-rhythm-sketch-01/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">터치 리듬 스케치</h3>
+          <p class="row-sub">4개 궤도 링을 탭해 킥·스네어·칼림바·별빛 벨 폴리리듬을 즉흥 작곡하는 오비탈 시퀀서</p>
+        </div>
+        <a href="apps/touch-rhythm-sketch-01/index.html" class="pill-btn" data-open-app="apps/touch-rhythm-sketch-01/index.html" data-app-title="터치 리듬 스케치">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="포켓 앰비언트 신스 화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머  유틸">
+        <img src="apps/zen-synth-focus/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">포켓 앰비언트 신스</h3>
+          <p class="row-sub">화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머</p>
+        </div>
+        <a href="apps/zen-synth-focus/index.html" class="pill-btn" data-open-app="apps/zen-synth-focus/index.html" data-app-title="포켓 앰비언트 신스">시작</a>
+      </li></ul>
+    </section>
+
+    <!-- TAB 4: SEARCH -->
+    <section id="view-search" class="tab-view" role="tabpanel" aria-labelledby="nav-search" hidden>
+      <div class="sec-head"><h2>미니앱 검색</h2></div>
+      <input type="search" id="store-search-input" class="search-box" placeholder="게임, 리듬, 신스, 퍼즐 등 키워드 검색..." aria-label="미니앱 검색">
+      <div class="search-tags">
+        <button type="button" class="tag-btn" data-q="게임">게임</button>
+        <button type="button" class="tag-btn" data-q="리듬">리듬</button>
+        <button type="button" class="tag-btn" data-q="신스">신스</button>
+        <button type="button" class="tag-btn" data-q="퍼즐">퍼즐</button>
+        <button type="button" class="tag-btn" data-q="유틸">유틸</button>
+      </div>
+      <ul class="app-list" id="search-results-list">
+      <li class="app-row" data-dept="game" data-search="블랙아웃 그리드: 60초 어둠 속에서 에너지 배분을 결정해 도시를 구하라. 한 번의 선택이 명암을 바꾼다. 도시의 3x3 전력 그리드에서 &#39;수요 스파이크&#39;가 랜덤하게 발생합니다. 플레이어는 제한된 &#39;발전 용량 바&#39;를 각 구역에 할당해 수요를 충족해야 합니다. 용량이 부족하면 해당 구역은 암전되고, 연쇄 과부하로 건물이 손상됩니다. 단순한 색상/리듬 조작이 아닌, 자원 할당과 위기 우선순위 결정에 초점을 맞춘 추상 경영 시뮬레이터입니다. 게임">
+        <img src="apps/blackout-grid-triage-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">블랙아웃 그리드: 60초</h3>
+          <p class="row-sub">어둠 속에서 에너지 배분을 결정해 도시를 구하라. 한 번의 선택이 명암을 바꾼다.</p>
+        </div>
+        <a href="apps/blackout-grid-triage-60/index.html" class="pill-btn" data-open-app="apps/blackout-grid-triage-60/index.html" data-app-title="블랙아웃 그리드: 60초">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="슬라임 머지 블라스트 말랑한 젤리 슬라임을 떨어뜨려 같은 색끼리 합체·진화시키는 60초 물리 아케이드 일반적인 포탑 배치 대신, 하단 슬롯에 점균을 드래그해 합성을 유도하고, 합성된 점균을 좌측 침입 방향으로 탭하여 탄환처럼 발사하는 역발상 메카닉입니다. 합성 레벨에 따라 점균의 질량과 폭발 반경이 달라지며, 제한된 1분 동안 침입자를 제로로 만들 수 있는지 검증하는 전략적 리소스 관리가 핵심입니다. 게임">
+        <img src="apps/slime-merge-blast-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">슬라임 머지 블라스트</h3>
+          <p class="row-sub">말랑한 젤리 슬라임을 떨어뜨려 같은 색끼리 합체·진화시키는 60초 물리 아케이드</p>
+        </div>
+        <a href="apps/slime-merge-blast-60/index.html" class="pill-btn" data-open-app="apps/slime-merge-blast-60/index.html" data-app-title="슬라임 머지 블라스트">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="포켓 비트 스튜디오 바이닐 비주얼라이저와 16스텝 실리콘 패드, 라이브 로즈 코드로 만드는 포켓 로파이 머신 기존 시퀀서처럼 빈 스텝을 채우는 방식이 아닌, 미리 깔린 16beat 그루브에서 &#39;의도하지 않은 오탐(미스)&#39;의 타이밍을 읽는 메카닉입니다. 특정 박자에서 발생하는 미세한 오탐을 엄지로 정확하게 &#39;캡처&#39;해야만 그 음원이 실제 드럼/신스 신스로 변환되어 루프에 삽입됩니다. 60초간 얼마나 정교하게 &#39;실수&#39;를 음악으로 승화시킬 수 있는지를 겨루는 역발상 창작 툴입니다. 유틸">
+        <img src="apps/vinyl-loop-shift/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">포켓 비트 스튜디오</h3>
+          <p class="row-sub">바이닐 비주얼라이저와 16스텝 실리콘 패드, 라이브 로즈 코드로 만드는 포켓 로파이 머신</p>
+        </div>
+        <a href="apps/vinyl-loop-shift/index.html" class="pill-btn" data-open-app="apps/vinyl-loop-shift/index.html" data-app-title="포켓 비트 스튜디오">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="픽셀 모스 스탬프 7×7 led 픽셀 매트릭스를 찍어 실시간 모스부호와 텔레그래프 톤으로 발신하는 스튜디오 기존의 선 그리기나 단순 타자가 아님. 사용자가 격자(5x5)에서 픽셀을 선택해 자문(알파벳/숫자)을 완성하면, 완성된 패턴이 즉시 모스부호(baudot/morse)로 변환되어 시각적 점선과 청각적 부저음으로 동시에 출력되는 창작/유틸 하이브리드 메카닉입니다. 유틸">
+        <img src="apps/mosaic-morse-stamp-studio/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">픽셀 모스 스탬프</h3>
+          <p class="row-sub">7×7 LED 픽셀 매트릭스를 찍어 실시간 모스부호와 텔레그래프 톤으로 발신하는 스튜디오</p>
+        </div>
+        <a href="apps/mosaic-morse-stamp-studio/index.html" class="pill-btn" data-open-app="apps/mosaic-morse-stamp-studio/index.html" data-app-title="픽셀 모스 스탬프">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="코스믹 코어 수호 프리즘 실드를 360° 회전시켜 운석을 패링하고 피버 콤보를 터뜨리는 60초 궤도 아케이드 지능형 홀로그램 고객들이 부스 앞에 줄을 서고, 무작위로 &#39;고장&#39;, &#39;행동&#39;, &#39;버그&#39; 등 위기 팝업이 뜹니다. 각각 다른 탭 횟수(1~3회)가 필요하며, 연속 성공 시 &#39;호감도&#39; 게이지가 쌓여 보상을 주는 코어 루프입니다. 1분 안에 최대한 많은 고객을 안정적으로 응대하는 것입니다. 게임">
+        <img src="apps/hologram-kiosk-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">코스믹 코어 수호</h3>
+          <p class="row-sub">프리즘 실드를 360° 회전시켜 운석을 패링하고 피버 콤보를 터뜨리는 60초 궤도 아케이드</p>
+        </div>
+        <a href="apps/hologram-kiosk-60/index.html" class="pill-btn" data-open-app="apps/hologram-kiosk-60/index.html" data-app-title="코스믹 코어 수호">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="빛 파동 드로우 손끝으로 그리는 하모닉 오로라 리본과 3종 코드 스케일 실시간 신스 캔버스 사용자가 화면에 자유곡선을 그리면 그 형태를 실시간 파동 데이터로 변환해, 파동이 전파되는 동시에 색채와 입자 효과가 퍼진다. 파동 속도·진폭·필터는 터치 길게 누르기와 드래그 압력(터치 면적)으로 미세 조정 가능해, 매번 새로운 시각·청각 체험을 만든다. 유틸">
+        <img src="apps/lumina-wave-draw-01/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">빛 파동 드로우</h3>
+          <p class="row-sub">손끝으로 그리는 하모닉 오로라 리본과 3종 코드 스케일 실시간 신스 캔버스</p>
+        </div>
+        <a href="apps/lumina-wave-draw-01/index.html" class="pill-btn" data-open-app="apps/lumina-wave-draw-01/index.html" data-app-title="빛 파동 드로우">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="터치 리듬 스케치 4개 궤도 링을 탭해 킥·스네어·칼림바·별빛 벨 폴리리듬을 즉흥 작곡하는 오비탈 시퀀서 사용자는 화면을 한 손 엄지로 드래그해 연속 선을 그린다. 선의 속도는 음높이로, 곡률은 필터 컷오프와 볼륨으로 매핑해 즉시 사운드가 합성된다. 터치 해제 시 선이 애니메이션으로 흘러가며 녹음된 멜로디가 재생되고, 60초 이내에 자동 종료돼 짧고 강렬한 창작 체험을 제공한다. 유틸">
+        <img src="apps/touch-rhythm-sketch-01/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">터치 리듬 스케치</h3>
+          <p class="row-sub">4개 궤도 링을 탭해 킥·스네어·칼림바·별빛 벨 폴리리듬을 즉흥 작곡하는 오비탈 시퀀서</p>
+        </div>
+        <a href="apps/touch-rhythm-sketch-01/index.html" class="pill-btn" data-open-app="apps/touch-rhythm-sketch-01/index.html" data-app-title="터치 리듬 스케치">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="스펙트럼 스와이프 6×6 프리즘 젬을 한 손 스와이프로 연결하고 사각형 루프로 보드를 폭발시키는 60초 퍼즐 화면 가장자리에서 무작위 색 파동이 발사되고, 플레이어는 중앙에서 시작해 파동을 따라 엄지 스와이프로 연결한다. 스와이프 길이와 타이밍에 따라 파동이 연쇄 반응을 일으켜 점수를 올리고, 60초 안에 가능한 한 많은 연쇄를 달성한다. 색 매칭과 리듬 감각이 핵심 차별점이다. 게임">
+        <img src="apps/spectrum-swipe-60/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">스펙트럼 스와이프</h3>
+          <p class="row-sub">6×6 프리즘 젬을 한 손 스와이프로 연결하고 사각형 루프로 보드를 폭발시키는 60초 퍼즐</p>
+        </div>
+        <a href="apps/spectrum-swipe-60/index.html" class="pill-btn" data-open-app="apps/spectrum-swipe-60/index.html" data-app-title="스펙트럼 스와이프">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="game" data-search="네온 펄스 탭 수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임  게임">
+        <img src="apps/neon-pulse-tap/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">네온 펄스 탭</h3>
+          <p class="row-sub">수축하는 네온 링이 골든 존에 닿는 순간 원터치! 콤보가 쌓일수록 템포가 빨라지는 1분 모바일 리듬 반사게임</p>
+        </div>
+        <a href="apps/neon-pulse-tap/index.html" class="pill-btn" data-open-app="apps/neon-pulse-tap/index.html" data-app-title="네온 펄스 탭">시작</a>
+      </li>
+
+      <li class="app-row" data-dept="utility" data-search="포켓 앰비언트 신스 화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머  유틸">
+        <img src="apps/zen-synth-focus/icon.svg" alt="" class="row-icon" width="56" height="56" loading="lazy">
+        <div class="row-text">
+          <h3 class="row-title">포켓 앰비언트 신스</h3>
+          <p class="row-sub">화면을 문지르면 빗소리·로파이 드론·차임이 실시간 합성되는 모바일 촉각 집중 타이머</p>
+        </div>
+        <a href="apps/zen-synth-focus/index.html" class="pill-btn" data-open-app="apps/zen-synth-focus/index.html" data-app-title="포켓 앰비언트 신스">시작</a>
+      </li></ul>
+      <p id="search-empty" class="empty-msg" hidden>검색어와 일치하는 미니앱이 없습니다.</p>
+    </section>
+  </main>
+
+  <!-- Floating iOS 26 Liquid Glass Bottom Navigation Capsule -->
+  <nav class="dock-wrap" aria-label="스토어 하단 메뉴">
+    <div class="dock" role="tablist" aria-label="스토어 탭">
+      <button type="button" role="tab" id="nav-featured" class="dock-btn" aria-selected="true" data-view="view-featured">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/>
+        </svg>
+        <span>추천</span>
+      </button>
+      <button type="button" role="tab" id="nav-games" class="dock-btn" aria-selected="false" data-view="view-games">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="12" rx="4"/><path d="M8 10v4M6 12h4"/><circle cx="15.5" cy="11" r="0.9" fill="currentColor"/><circle cx="17.5" cy="13" r="0.9" fill="currentColor"/>
+        </svg>
+        <span>게임</span>
+      </button>
+      <button type="button" role="tab" id="nav-utils" class="dock-btn" aria-selected="false" data-view="view-utils">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
+        </svg>
+        <span>카테고리</span>
+      </button>
+      <button type="button" role="tab" id="nav-search" class="dock-btn" aria-selected="false" data-view="view-search">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>
+        </svg>
+        <span>검색</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Native Full-Screen Modal App Player -->
+  <dialog id="app-player-dialog" class="player-dialog" closedby="any" aria-labelledby="player-title">
+    <div class="player-bar">
+      <button type="button" id="player-close-btn" class="pill-btn">← 스토어</button>
+      <h1 id="player-title" class="player-title">미니앱 실행</h1>
+      <button type="button" id="player-share-btn" class="pill-btn">공유</button>
+    </div>
+    <iframe id="player-frame" class="player-frame" title="미니앱 실행 창" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe>
+  </dialog>
+
+  <script>
+    (() => {
+      const tabs = Array.from(document.querySelectorAll('.dock-btn[role="tab"]'));
+      const views = Array.from(document.querySelectorAll('.tab-view[role="tabpanel"]'));
+      const searchInput = document.getElementById('store-search-input');
+      const searchList = document.getElementById('search-results-list');
+      const searchEmpty = document.getElementById('search-empty');
+      const dlg = document.getElementById('app-player-dialog');
+      const dlgTitle = document.getElementById('player-title');
+      const dlgFrame = document.getElementById('player-frame');
+      const closeBtn = document.getElementById('player-close-btn');
+      const shareBtn = document.getElementById('player-share-btn');
+      let currentShareUrl = window.location.href;
+
+      function switchTab(target) {
+        tabs.forEach((t) => {
+          const active = t === target;
+          t.setAttribute('aria-selected', String(active));
+          t.tabIndex = active ? 0 : -1;
+        });
+        views.forEach((v) => { v.hidden = v.id !== target.dataset.view; });
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        if (target.dataset.view === 'view-search') searchInput?.focus();
+      }
+      tabs.forEach((t) => t.addEventListener('click', () => switchTab(t)));
+
+      function filterSearch(q) {
+        const term = String(q || '').trim().toLowerCase();
+        let shown = 0;
+        for (const li of searchList.querySelectorAll('.app-row')) {
+          const ok = !term || (li.dataset.search || '').includes(term);
+          li.hidden = !ok;
+          if (ok) shown++;
+        }
+        searchEmpty.hidden = shown > 0;
+      }
+      searchInput?.addEventListener('input', (e) => filterSearch(e.target.value));
+      document.querySelectorAll('.tag-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          searchInput.value = btn.dataset.q || '';
+          filterSearch(searchInput.value);
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[data-open-app]');
+        if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        const appPath = link.getAttribute('data-open-app') || '';
+        if (!appPath.startsWith('apps/') || appPath.includes('..')) return;
+        e.preventDefault();
+        dlgTitle.textContent = link.getAttribute('data-app-title') || '미니앱';
+        dlgFrame.src = appPath + (appPath.includes('?') ? '&' : '?') + 'embed=1';
+        currentShareUrl = new URL(appPath, window.location.href).toString();
+        dlg.showModal();
+      });
+
+      closeBtn.addEventListener('click', () => dlg.close());
+      dlg.addEventListener('close', () => { dlgFrame.src = 'about:blank'; });
+      shareBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.share) await navigator.share({ title: dlgTitle.textContent, url: currentShareUrl });
+          else if (navigator.clipboard) {
+            await navigator.clipboard.writeText(currentShareUrl);
+            shareBtn.textContent = '복사됨';
+            setTimeout(() => { shareBtn.textContent = '공유'; }, 1400);
+          }
+        } catch {}
+      });
+    })();
+  </script>
 </body>
 </html>

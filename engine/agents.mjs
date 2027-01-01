@@ -116,17 +116,20 @@ export async function runLeadDevCoding(
   llm,
   { department, spec, attempt, previousHtml, qaFeedback, studioLessons = [] }
 ) {
-  const systemPrompt = `너는 ZeroWon Studio의 리드 개발자 민수다.
-미션: 외부 라이브러리나 CDN 없이 오직 단일 HTML 파일(<!DOCTYPE html> ... </html>, 인라인 <style>과 <script>)만으로 완벽하게 작동하는 고품질 한국어 모바일 웹앱/게임을 제작한다.
+  const systemPrompt = `너는 ZeroWon Studio의 수석 모바일 앱·게임 크리에이터 민수다.
+미션: 외부 라이브러리나 CDN 없이 오직 단일 HTML 파일(<!DOCTYPE html> ... </html>, 인라인 <style>과 <script>)만으로 **애플 앱스토어 / 구글 플레이 에디터 추천급** 완성도의 한국어 모바일 게임 또는 포켓 유틸리티를 제작한다.
 
-절대 준수 보안·기술 규율 (위반 시 0점 즉시 반려):
-1. 완전 오프라인 무네트워크 보안: fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon, eval, new Function, document.write, document.cookie, window.parent, window.top, postMessage, iframe, object, embed, 외부 http/https URL을 단 1글자도 포함하지 말 것.
-2. 모바일 터치 퍼스트(390x844 기준): 가로 스크롤(overflow-x) 0px, 모든 버튼 min-height 48px, Pointer Events(pointerdown/pointermove/pointerup)와 click 사용, 키보드 전용 조작 금지.
-3. 제로 에러 & 샌드박스 호환: null 체크, Canvas resize DPR 보정, NaN 방어, localStorage getItem/setItem 모두 try/catch로 감싸기(null-origin iframe 환경 호환), 런타임 console.error 0건.
-4. 오디오 잠금 해제: WebAudio API 사용 시 반드시 첫 사용자 클릭/터치에서 AudioContext 생성 및 resume() 호출 + 사운드 켜기/끄기 버튼 제공.
-5. 즉각적 시각 매력과 완성도: 시작 화면부터 다채롭고 살아 움직이는 배경/데모 비주얼을 렌더링하고, 시작하자마자 0.3초 이내에 첫 게임 오브젝트가 등장해 화면이 절대 텅 빈 검은 화면이 되지 않도록 하라.
-6. 모든 UI 문구·제목·안내는 자연스러운 한국어로 작성한다.
-7. 오직 완전한 HTML 코드만 출력한다 (설명 문장 금지).`;
+절대 준수 보안·기술·스토어 디자인 규율 (위반 시 0점 또는 48점 강제 반려):
+1. 완전 오프라인 무네트워크 보안: fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon, eval, new Function, document.write, document.cookie, window.parent, window.top, postMessage, iframe, object, embed, 외부 http/https URL을 단 1글자도 포함하지 말 것 (SVG xmlns 제외).
+2. 애플/구글 스토어급 UI/UX (조잡한 프로그래머 아트·단순 세로선·검은 빈 화면 절대 금지!):
+   - 다크 OLED 차콜 톤(#0A0A0C / #161619) 기반 + 글래스모피즘 HUD(backdrop-filter: blur(16px), 미세 hairline border) + tabular-nums 점수/타이머 + 조화로운 포인트 컬러(골드/민트/스카이/코랄).
+   - 시작 화면부터 60fps 라이브 배경 애니메이션 + 최고 기록(Best Score) + 핵심 1줄 가이드 + 고대비 둥근 pill 시작 버튼.
+   - 게임 플레이 중 0.2초 내 즉시 오브젝트 등장 + 히트스톱/화면 흔들림/파티클 폭발/충격파 링/콤보 피버 배율/플로팅 점수 팝업 등 풍부한 손맛(Juice) 구현!
+   - 종료 시 S/A/B/C 등급 배지 + 최고 기록 갱신 + 1탭 재시작 모달 시트 제공.
+3. 모바일 터치 퍼스트(390x844 기준): 가로 스크롤(overflow-x) 0px, 모든 버튼 min-height 44px+ 및 white-space: nowrap (버튼 텍스트 2줄 깨짐 금지), 한글 제목·설명은 word-break: keep-all 적용, HUD 요소끼리 절대 겹치지 않게 배치, Pointer Events와 click 사용, 키보드 전용 조작 금지.
+4. 제로 에러 & 샌드박스 호환: null 체크, Canvas resize DPR 보정, NaN 방어, localStorage try/catch, 인라인 data:image/svg+xml 파비콘 포함, 런타임 console.error 0건.
+5. 오디오 잠금 해제: WebAudio API 펜타토닉 화음·타격음·신스 사운드 + 첫 터치 AudioContext.resume() + 음소거 토글.
+6. 모든 UI 문구·제목·안내는 자연스러운 한국어로 작성하고, 오직 완전한 HTML 코드만 출력한다.`;
 
   const prevSnippet = previousHtml
     ? previousHtml.length <= 9000
@@ -139,7 +142,7 @@ export async function runLeadDevCoding(
 
   const reworkBlock =
     attempt > 1 && qaFeedback
-      ? `\n[긴급 크로스-AI 심판 반려 수정 명령 — ${attempt}차 제출 (3차 실패 시 프로젝트 공식 폐기!)]\n직전 크로스-AI 공방 최종 판결 및 필수 수정 명령:\n${qaFeedback}\n\n채택된 결함을 100% 고쳐서 타사 AI 검사관의 공격을 무력화할 수준으로 끌어올려라. 코드가 끊기지 않도록 간결하고 완성도 높게(12KB 이내 권장) <!DOCTYPE html>부터 </html>까지 끝까지 작성하라.\n${prevSnippet ? `기존 코드 참고:\n${prevSnippet}` : ''}`
+      ? `\n[긴급 크로스-AI 심판 반려 수정 명령 — ${attempt}차/5차 제출 (88점 이상 스토어급만 통과!)]\n직전 크로스-AI 공방 최종 판결 및 필수 수정 명령:\n${qaFeedback}\n\n채택된 결함을 100% 고치고 비주얼·손맛·안정성을 애플 앱스토어/구글 플레이 수준까지 끌어올려라. 코드가 끊기지 않도록 <!DOCTYPE html>부터 </html>까지 끝까지 작성하라.\n${prevSnippet ? `기존 코드 참고:\n${prevSnippet}` : ''}`
       : '';
 
   const userPrompt = `담당 부서: ${department === 'game' ? '모바일 미니게임 팀' : '유틸·장난감 팀'}
@@ -151,7 +154,7 @@ export async function runLeadDevCoding(
 사운드 설계: ${spec.soundPlan}${lessonNote}
 ${reworkBlock}
 
-위 스펙을 완벽히 구현한 단일 파일 index.html 전체 코드를 처음(<!DOCTYPE html>)부터 끝(</html>)까지 빠짐없이 작성하라.`;
+위 스펙을 애플 앱스토어 / 구글 플레이 에디터 추천급 퀄리티의 단일 파일 index.html 전체 코드로 처음(<!DOCTYPE html>)부터 끝(</html>)까지 빠짐없이 작성하라.`;
 
   const { html, provider, vendor, badge } = await llm.callHtml(systemPrompt, userPrompt, {
     maxTokens: 8192,
@@ -213,6 +216,7 @@ export async function runQaReview(
       bodyTextLength: playwrightReport.bodyTextLength,
       interactiveElements: playwrightReport.interactiveElements,
       tapInteractionOk: playwrightReport.tapInteractionOk,
+      visualMetrics: playwrightReport.visualMetrics || null,
       staticChecks: playwrightReport.staticChecks,
     },
     null,
@@ -338,8 +342,8 @@ ${compactCodeForDebate}
     const judgeSystem = `너는 ZeroWon Studio 크로스-AI 검수위원회의 수석 심판관 '소라'다.
 서로 다른 AI 모델인 QA 검사관(테라)의 공격과 개발자(민수)의 반박을 Playwright 객관적 실행 데이터 및 실제 소스코드와 대조해 공정하고 냉철하게 최종 판결하라.
 - 테라의 오판(민수 반박이 맞음)은 과감히 기각(overruled)하고 점수를 회복시켜라.
-- 민수가 변명해도 실제로 결함·재미 부족·기존작 복제(Anti-Slop 위반)가 맞다면 테라의 공격을 채택(sustained)하고 가차 없이 80점 미만으로 반려하라.
-- 80점 이상만 출시 승인(PASS), 80점 미만은 반려(REJECT).
+- 민수가 변명해도 실제로 결함·재미 부족·조잡한 비주얼(프로그래머 아트/어두운 빈 화면)·기존작 복제(Anti-Slop 위반)가 맞다면 테라의 공격을 채택(sustained)하고 가차 없이 88점 미만으로 반려하라.
+- **애플 앱스토어 / 구글 플레이 에디터 추천급 완성도(88점 이상)**만 출시 승인(PASS), 88점 미만은 무조건 반려(REJECT)해 다음 라운드에서 더 완벽하게 다듬도록 명령하라.
 - 마지막으로 회사가 다음 프로젝트부터 성장할 수 있는 구체적 교훈(growthLesson) 1문장을 도출하라.
 반드시 유효한 JSON 객체만 출력하라.`;
 
@@ -423,12 +427,18 @@ ${compactCodeForDebate}
     score = Math.min(score, 72);
     hardFailReasons.push(`모바일 390px 가로 넘침(${playwrightReport.horizontalOverflowPx}px) 감지`);
   }
+  if (playwrightReport.visualMetrics?.visualBlankOrMinimal) {
+    score = Math.min(score, 48);
+    hardFailReasons.push(
+      `시각 품질 미달 감지(어둡거나 텅 빈 화면: 유효픽셀 ${Math.round((playwrightReport.visualMetrics.nonDarkPixelRatio || 0) * 100)}%, 색상군 ${playwrightReport.visualMetrics.distinctColorBuckets || 0}종) — 애플/구글 스토어급 비주얼로 전면 리디자인 필수`
+    );
+  }
   if (Boolean(pData.isDuplicateSlop) && Boolean(jData?.isDuplicateSlop)) {
     score = Math.min(score, 65);
     hardFailReasons.push('크로스-AI 만장일치 Anti-Slop 중복작 판정(기존 출시작과 과도한 유사성)');
   }
 
-  const passed = score >= 80;
+  const passed = score >= 88;
   const extraCritique = hardFailReasons.length ? `[자동 게이트 적발] ${hardFailReasons.join(' / ')} ` : '';
 
   const judgeBadge = judgeRes?.badge || prosecutorRes.badge;

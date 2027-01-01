@@ -4,43 +4,65 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230A0A0C'/><path d='M6 16 Q11 8 16 16 T26 16' fill='none' stroke='%2334D399' stroke-width='3' stroke-linecap='round'/></svg>">
   <title>포켓 앰비언트 신스 — ZeroWon Studio</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0; padding: 0; min-height: 100%; background: #090e1a; color: #f1f5f9;
+      margin: 0; padding: 0; height: 100dvh; overflow: hidden; background: #0a0a0c; color: #f5f5f7;
       font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
     }
+    body { display: flex; flex-direction: column; }
+    .zw-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+      background: rgba(10, 10, 12, 0.94); border-bottom: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+    .zw-topbar[hidden] { display: none; }
+    .zw-back {
+      display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px;
+      background: #222227; color: #f5f5f7; text-decoration: none; font-size: 12px; font-weight: 700;
+    }
+    .zw-brand { font-size: 11px; font-weight: 700; color: #98989f; letter-spacing: 0.05em; }
     .app {
-      max-width: 460px; margin: 0 auto; padding: 16px;
-      display: flex; flex-direction: column; gap: 12px; min-height: 100dvh;
+      flex: 1; min-height: 0; width: 100%; max-width: 460px; margin: 0 auto;
+      padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 12px;
     }
-    header { display: flex; justify-content: space-between; align-items: center; }
-    h1 { margin: 0; font-size: 20px; font-weight: 900; color: #38bdf8; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.03em; color: #f5f5f7; }
     .timer {
-      background: #121c30; border: 1px solid #243554; border-radius: 16px;
-      padding: 14px; display: flex; justify-content: space-between; align-items: center;
+      background: #161619; border: 1px solid rgba(255,255,255,0.09); border-radius: 18px;
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
     }
-    .time-text { font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .time-text { font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .pad-wrap {
-      position: relative; flex: 1; min-height: 260px; border-radius: 22px; overflow: hidden;
-      border: 1px solid #243554; background: #0d1526; touch-action: none;
+      position: relative; flex: 1; min-height: 220px; border-radius: 24px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.09);
+      background: radial-gradient(circle at center, #111c1b 0%, #0a0a0d 78%);
+      touch-action: none;
     }
     canvas { width: 100%; height: 100%; display: block; }
     .pad-hint {
       position: absolute; bottom: 12px; left: 12px; right: 12px;
-      text-align: center; font-size: 12px; color: #94a3b8; pointer-events: none;
+      text-align: center; font-size: 12px; color: #98989f; pointer-events: none;
     }
     .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     button {
-      min-height: 48px; border-radius: 14px; border: 1px solid #26385a;
-      background: #121c30; color: #f8fafc; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+      min-height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.1);
+      background: #161619; color: #f5f5f7; font: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
     }
-    button.primary { background: linear-gradient(135deg, #0284c7, #6366f1); border: 0; }
-    button.active { border-color: #38bdf8; background: #172845; color: #38bdf8; }
+    button.primary { background: #34d399; color: #0a0a0c; border: 0; font-weight: 800; }
+    button.active { border-color: #34d399; background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
   </style>
 </head>
 <body>
+  <div class="zw-topbar" id="zw-topbar" hidden>
+    <a class="zw-back" href="../../index.html">← 스토어</a>
+    <span class="zw-brand">AMBIENT FOCUS LAB</span>
+  </div>
   <div class="app">
     <header>
       <h1>포켓 앰비언트 신스</h1>
@@ -252,7 +274,6 @@
     }
     requestAnimationFrame(draw);
   </script>
-  <a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
-  <script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+  <script>(function(){try{var p=new URLSearchParams(location.search);if(window.self===window.top&&!p.has('embed')){var b=document.getElementById('zw-topbar');if(b)b.hidden=false;}}catch(e){}})();</script>
 </body>
 </html>

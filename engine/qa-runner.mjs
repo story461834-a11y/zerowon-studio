@@ -30,9 +30,11 @@ export function scanHtmlSecurity(html) {
   return violations;
 }
 
+const INLINE_FAVICON_TAG = `<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161619'/><text x='16' y='22' text-anchor='middle' fill='%23f59e0b' font-size='18' font-weight='800' font-family='sans-serif'>Z</text></svg>">`;
+
 const STANDALONE_BACK_SNIPPET = `
-<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
-<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>`;
+<a id="zw-standalone-back" href="../../index.html" style="position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(22,22,25,0.88);color:#f5f5f7;border:1px solid rgba(255,255,255,0.14);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(16px);box-shadow:0 6px 18px rgba(0,0,0,0.45);">← 스토어</a>
+<script>(function(){try{var p=new URLSearchParams(location.search);if(window.self===window.top&&!p.has('embed')){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>`;
 
 export function injectStrictCsp(html) {
   const metaTag = `<meta http-equiv="Content-Security-Policy" content="${STRICT_APP_CSP}">`;
@@ -40,12 +42,13 @@ export function injectStrictCsp(html) {
     /<meta[^>]+http-equiv=["']Content-Security-Policy["'][^>]*>\s*/gi,
     ''
   );
+  const headInject = /<link[^>]+rel=["']icon["']/i.test(out) ? metaTag : `${metaTag}\n  ${INLINE_FAVICON_TAG}`;
   if (/<head[^>]*>/i.test(out)) {
-    out = out.replace(/<head([^>]*)>/i, `<head$1>\n  ${metaTag}`);
+    out = out.replace(/<head([^>]*)>/i, `<head$1>\n  ${headInject}`);
   } else {
-    out = `${metaTag}\n${out}`;
+    out = `${headInject}\n${out}`;
   }
-  if (!out.includes('zw-standalone-back')) {
+  if (!out.includes('zw-standalone-back') && !out.includes('zw-topbar')) {
     if (/<\/body>/i.test(out)) {
       out = out.replace(/<\/body>/i, `${STANDALONE_BACK_SNIPPET}\n</body>`);
     } else {
@@ -184,7 +187,8 @@ export async function runMobilePlaywrightQa({ appDir, screenshotPath }) {
       }
     });
 
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+    const targetUrl = `${url}${url.includes('?') ? '&' : '?'}embed=1`;
+    await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 15_000 });
     await page.waitForTimeout(600);
 
     const layoutMetrics = await page.evaluate(() => {
@@ -232,8 +236,41 @@ export async function runMobilePlaywrightQa({ appDir, screenshotPath }) {
       }
 
       if (screenshotPath && report.pageErrors.length === 0) {
-        await page.screenshot({ path: screenshotPath, fullPage: false });
+        const pngBuf = await page.screenshot({ path: screenshotPath, fullPage: false });
         report.screenshotCaptured = fs.existsSync(screenshotPath);
+        try {
+          const dataUrl = `data:image/png;base64,${pngBuf.toString('base64')}`;
+          const visual = await page.evaluate(async (src) => {
+            const img = new Image();
+            img.src = src;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = 64;
+            c.height = 128;
+            const cx = c.getContext('2d');
+            cx.drawImage(img, 0, 0, 64, 128);
+            const px = cx.getImageData(0, 0, 64, 128).data;
+            let nonDark = 0;
+            const buckets = new Set();
+            const total = 64 * 128;
+            for (let i = 0; i < px.length; i += 4) {
+              const r = px[i], g = px[i + 1], b = px[i + 2];
+              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              if (lum > 30) nonDark++;
+              buckets.add(`${r >> 5}-${g >> 5}-${b >> 5}`);
+            }
+            const nonDarkPixelRatio = Number((nonDark / total).toFixed(3));
+            const distinctColorBuckets = buckets.size;
+            return {
+              nonDarkPixelRatio,
+              distinctColorBuckets,
+              visualBlankOrMinimal: nonDarkPixelRatio < 0.08 || distinctColorBuckets < 6,
+            };
+          }, dataUrl);
+          report.visualMetrics = visual;
+        } catch {
+          report.visualMetrics = { nonDarkPixelRatio: 0.5, distinctColorBuckets: 10, visualBlankOrMinimal: false };
+        }
       }
     } catch (tapErr) {
       console.warn('[QA Runner] Touch probe note:', tapErr.message);

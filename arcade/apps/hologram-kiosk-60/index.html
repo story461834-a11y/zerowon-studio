@@ -2,447 +2,739 @@
 <html lang="ko">
 <head>
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
-<meta charset="UTF-8">
-<title>홀로그램 부스 60초</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230F172A'/><circle cx='16' cy='16' r='8' fill='none' stroke='%2338BDF8' stroke-width='3'/></svg>">
+  <title>코스믹 코어 수호 — 60초 궤도 패링</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --glass: rgba(20, 24, 34, 0.72);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f5f7;
+      --muted: #9ca3af;
+      --gold: #fbbf24;
+      --cyan: #38bdf8;
+      --mint: #34d399;
+      --coral: #fb7185;
+    }
+    *, *::before, *::after { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
-        margin:0;
-        padding:0;
-        width:100%;
-        height:100%;
-        overflow:hidden;
-        background:#0a0a0a;
-        font-family:Arial,Helvetica,sans-serif;
-        -webkit-touch-callout:none;
-        -webkit-user-select:none;
-        -ms-user-select:none;
-        user-select:none;
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent; touch-action: none;
     }
-    #gameCanvas {
-        position:absolute;
-        top:0; left:0;
-        width:100%;
-        height:100%;
-        display:block;
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .zw-topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+      background: rgba(10, 10, 14, 0.9); backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .overlay {
-        position:absolute;
-        top:0; left:0;
-        width:100%;
-        height:100%;
-        display:flex;
-        flex-direction:column;
-        justify-content:center;
-        align-items:center;
-        pointer-events:none;
+    .zw-topbar[hidden] { display: none; }
+    .zw-back {
+      display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1); color: #f5f5f7; text-decoration: none;
+      font-size: 12px; font-weight: 700;
     }
-    .btn {
-        min-height:48px;
-        min-width:120px;
-        padding:0 16px;
-        margin:8px;
-        background:#222;
-        color:#0ff;
-        border:2px solid #0ff;
-        border-radius:8px;
-        font-size:1rem;
-        text-align:center;
-        line-height:48px;
-        cursor:pointer;
-        pointer-events:auto;
-        user-select:none;
-        transition:background .2s;
+    .zw-brand { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.05em; }
+
+    /* Top Floating Glass HUD */
+    .hud {
+      position: fixed; top: max(12px, env(safe-area-inset-top)); left: 14px; right: 14px;
+      z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+      pointer-events: none;
     }
-    .btn:active {
-        background:#0ff;
-        color:#222;
+    body.has-topbar .hud { top: calc(max(12px, env(safe-area-inset-top)) + 48px); }
+    .hud-pill {
+      pointer-events: auto;
+      background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 8px 12px;
+      display: flex; flex-direction: column; gap: 1px;
     }
-    #startScreen {
-        background:rgba(0,0,0,0.6);
+    .hud-label { font-size: 0.64rem; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+    .hud-val { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .hud-center {
+      align-items: center; min-width: 84px; text-align: center;
+      background: rgba(14, 18, 28, 0.85);
     }
-    #hud {
-        position:absolute;
-        top:8px;
-        left:8px;
-        right:8px;
-        display:flex;
-        justify-content:space-between;
-        align-items:center;
-        pointer-events:none;
-        color:#0ff;
-        font-size:1rem;
+    .hud-right { align-items: flex-end; }
+    .hearts { display: flex; gap: 4px; margin-top: 2px; }
+    .heart {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--mint); box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+      transition: transform 200ms, opacity 200ms;
     }
-    #timer {
-        font-weight:bold;
+    .heart.lost { background: rgba(255,255,255,0.16); box-shadow: none; transform: scale(0.75); }
+
+    /* Fever & Combo Floating Bar */
+    .combo-bar {
+      position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 64px); left: 50%;
+      transform: translateX(-50%); z-index: 10; pointer-events: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px); opacity: 0; transition: opacity 180ms, transform 180ms;
     }
-    #gaugeContainer {
-        position:relative;
-        width:48px;
-        height:48px;
+    body.has-topbar .combo-bar { top: calc(max(12px, env(safe-area-inset-top)) + 112px); }
+    .combo-bar.visible { opacity: 1; }
+    .combo-bar.fever {
+      background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.55);
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
     }
-    #gauge {
-        width:100%;
-        height:100%;
-        border-radius:50%;
-        background:conic-gradient(#0ff 0deg, #333 0deg);
-        border:2px solid #0ff;
-        box-sizing:border-box;
+    .combo-text { font-size: 0.82rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; }
+    .fever-tag { font-size: 0.68rem; font-weight: 900; color: var(--gold); letter-spacing: 0.06em; }
+
+    /* Bottom Sound Control */
+    .bottom-tools {
+      position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); right: 14px; z-index: 12;
+      display: flex; gap: 8px;
     }
-    #muteBtn {
-        position:absolute;
-        top:8px;
-        right:8px;
-        min-height:48px;
-        min-width:48px;
-        background:#222;
-        border:none;
-        color:#0ff;
-        font-size:1.2rem;
-        border-radius:8px;
-        cursor:pointer;
-        pointer-events:auto;
+    .icon-pill {
+      appearance: none; min-height: 44px; padding: 0 14px; border-radius: 999px;
+      background: var(--glass); border: 1px solid var(--border); color: var(--text);
+      backdrop-filter: blur(16px); font-size: 0.78rem; font-weight: 700; cursor: pointer;
     }
-    .popup {
-        position:absolute;
-        min-height:48px;
-        min-width:120px;
-        background:#111;
-        border:2px solid #f0f;
-        color:#f0f;
-        border-radius:8px;
-        display:flex;
-        justify-content:center;
-        align-items:center;
-        pointer-events:auto;
-        user-select:none;
-        font-size:0.9rem;
+    .icon-pill:active { transform: scale(0.95); }
+
+    /* Start / End Sheets (Apple Arcade Aesthetic) */
+    .sheet-backdrop {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 20px 16px max(26px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(7,9,15,0.22) 0%, rgba(7,9,15,0.78) 58%, rgba(7,9,15,0.95) 100%);
+      transition: opacity 220ms ease-out;
     }
-</style>
+    .sheet-backdrop.hidden { opacity: 0; pointer-events: none; }
+    .sheet {
+      width: min(400px, 100%); background: rgba(20, 22, 30, 0.88);
+      backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 28px;
+      padding: 26px 22px 22px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .sheet-eyebrow { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; color: var(--cyan); text-transform: uppercase; }
+    .sheet-title { margin: 6px 0 6px; font-size: 1.55rem; font-weight: 900; letter-spacing: -0.03em; word-break: keep-all; }
+    .sheet-sub { margin: 0 0 18px; font-size: 0.85rem; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+    .stat-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px; padding: 10px 6px;
+    }
+    .stat-box span { display: block; font-size: 0.68rem; color: var(--muted); margin-bottom: 2px; }
+    .stat-box strong { font-size: 0.96rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rank-badge {
+      display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 20px;
+      font-size: 2rem; font-weight: 900; margin-bottom: 8px;
+      background: linear-gradient(145deg, #fbbf24, #f59e0b); color: #0a0a0c;
+      box-shadow: 0 12px 28px rgba(245, 158, 11, 0.4);
+    }
+    .cta-btn {
+      appearance: none; width: 100%; min-height: 52px; border: 0; border-radius: 999px;
+      background: #ffffff; color: #0a0a0c; font-size: 1rem; font-weight: 800;
+      letter-spacing: -0.02em; cursor: pointer;
+      transition: transform 130ms ease-out, opacity 130ms;
+    }
+    .cta-btn:active { transform: scale(0.97); }
+    .new-best {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;
+      background: rgba(52, 211, 153, 0.16); color: #6ee7b7; font-size: 0.72rem; font-weight: 800;
+    }
+  </style>
 </head>
 <body>
-<canvas id="gameCanvas"></canvas>
+  <canvas id="game"></canvas>
 
-<div id="startScreen" class="overlay">
-    <div style="color:#0ff; font-size:2rem; margin-bottom:16px;">홀로그램 부스 60초</div>
-    <div class="btn" id="startBtn">시작</div>
-</div>
-
-<div id="hud" class="overlay" style="display:none;">
-    <div id="timer">시간: 60</div>
-    <div id="gaugeContainer">
-        <div id="gauge"></div>
+  <div class="hud">
+    <div class="hud-pill">
+      <span class="hud-label">점수</span>
+      <span class="hud-val" id="scoreVal">0</span>
     </div>
-</div>
+    <div class="hud-pill hud-center">
+      <span class="hud-label">남은 시간</span>
+      <span class="hud-val" id="timeVal">60.0</span>
+    </div>
+    <div class="hud-pill hud-right">
+      <span class="hud-label">코어 실드</span>
+      <div class="hearts" id="heartsWrap">
+        <span class="heart"></span><span class="heart"></span><span class="heart"></span><span class="heart"></span>
+      </div>
+    </div>
+  </div>
 
-<button id="muteBtn" class="btn" style="display:none;">🔊</button>
+  <div class="combo-bar" id="comboBar">
+    <span class="combo-text" id="comboText">0 COMBO</span>
+    <span class="fever-tag" id="feverTag" hidden>FEVER ×3</span>
+  </div>
 
-<script>
-(() => {
-    // 기본 변수
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    let width, height, dpr;
-    const startBtn = document.getElementById('startBtn');
-    const startScreen = document.getElementById('startScreen');
-    const hud = document.getElementById('hud');
-    const timerEl = document.getElementById('timer');
-    const gaugeEl = document.getElementById('gauge');
-    const muteBtn = document.getElementById('muteBtn');
+  <div class="bottom-tools">
+    <button type="button" class="icon-pill" id="muteBtn" aria-label="사운드 전환">소리 켜짐</button>
+  </div>
 
-    // 오디오
-    let audioCtx = null;
-    let masterGain = null;
-    let muted = false;
-    const sounds = {};
+  <!-- Title Sheet -->
+  <div class="sheet-backdrop" id="startSheet">
+    <div class="sheet">
+      <span class="sheet-eyebrow">ORBITAL PARRY ARCADE</span>
+      <h1 class="sheet-title">코스믹 코어 수호</h1>
+      <p class="sheet-sub">화면을 드래그해 프리즘 실드를 회전시키세요.<br>정면 패링으로 운석을 튕겨내면 피버 콤보가 터집니다!</p>
+      <div class="stat-row">
+        <div class="stat-box"><span>최고 기록</span><strong id="startBest">0</strong></div>
+        <div class="stat-box"><span>제한 시간</span><strong>60초</strong></div>
+        <div class="stat-box"><span>조작</span><strong>360° 드래그</strong></div>
+      </div>
+      <button type="button" class="cta-btn" id="startBtn">60초 방어 시작</button>
+    </div>
+  </div>
 
-    // 게임 상태
-    let gameRunning = false;
-    let remaining = 60;
-    let favor = 0;
-    const maxFavor = 100;
-    const popups = [];
-    const particles = [];
+  <!-- Result Sheet -->
+  <div class="sheet-backdrop hidden" id="endSheet">
+    <div class="sheet">
+      <div class="rank-badge" id="rankBadge">S</div>
+      <div id="newBestPill" class="new-best" hidden>NEW BEST RECORD!</div>
+      <h2 class="sheet-title" id="endTitle">방어 완료!</h2>
+      <p class="sheet-sub" id="endSub">완벽한 궤도 패링으로 코어를 지켜냈습니다.</p>
+      <div class="stat-row">
+        <div class="stat-box"><span>최종 점수</span><strong id="endScore">0</strong></div>
+        <div class="stat-box"><span>최대 콤보</span><strong id="endCombo">0</strong></div>
+        <div class="stat-box"><span>패링 성공</span><strong id="endDeflect">0</strong></div>
+      </div>
+      <button type="button" class="cta-btn" id="restartBtn">다시 도전하기</button>
+    </div>
+  </div>
 
-    // 안전한 로컬스토리지
-    const storage = {
-        get(key, def) {
-            try { return localStorage.getItem(key) ?? def; } catch(e){ return def; }
-        },
-        set(key, val) {
-            try { localStorage.setItem(key, val); } catch(e){}
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const scoreEl = document.getElementById('scoreVal');
+      const timeEl = document.getElementById('timeVal');
+      const heartsWrap = document.getElementById('heartsWrap');
+      const comboBar = document.getElementById('comboBar');
+      const comboText = document.getElementById('comboText');
+      const feverTag = document.getElementById('feverTag');
+      const startSheet = document.getElementById('startSheet');
+      const endSheet = document.getElementById('endSheet');
+      const startBestEl = document.getElementById('startBest');
+      const muteBtn = document.getElementById('muteBtn');
+
+      let W = 390, H = 844, DPR = 2, CX = 195, CY = 422, ORBIT_R = 92;
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        CX = W / 2;
+        CY = H * 0.48;
+        ORBIT_R = Math.min(W, H) * 0.23;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      // Persistent Best Score (null-origin iframe safe)
+      let bestScore = 0;
+      let muted = false;
+      try {
+        bestScore = Number(localStorage.getItem('zw_cosmic_best') || 0) || 0;
+        muted = localStorage.getItem('zw_cosmic_mute') === '1';
+      } catch {}
+      startBestEl.textContent = bestScore.toLocaleString();
+      muteBtn.textContent = muted ? '음소거' : '소리 켜짐';
+
+      // Procedural Pentatonic WebAudio Engine
+      let ac = null;
+      const PENTA = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+      function ensureAudio() {
+        if (!ac) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) ac = new Ctx();
         }
-    };
+        if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+      }
+      function playParry(combo, perfect) {
+        if (muted || !ac) return;
+        const now = ac.currentTime;
+        const freq = PENTA[Math.min(combo, PENTA.length - 1)] * (perfect ? 1.5 : 1);
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = perfect ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.14);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      }
+      function playDamage() {
+        if (muted || !ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.24);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      }
 
-    // 리사이즈
-    function resize() {
-        dpr = window.devicePixelRatio || 1;
-        width = window.innerWidth;
-        height = window.innerHeight;
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-        ctx.scale(dpr, dpr);
-    }
-    window.addEventListener('resize', resize);
-    resize();
+      // Ambient Starfield
+      const stars = Array.from({ length: 75 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.6 + Math.random() * 1.7,
+        a: 0.2 + Math.random() * 0.7,
+        tw: 0.8 + Math.random() * 2.5,
+      }));
 
-    // 배경 네온 라인
-    const lines = [];
-    for(let i=0;i<30;i++){
-        lines.push({
-            x: Math.random()*width,
-            speed: 0.5+Math.random()*1.5,
-            hue: Math.floor(180+Math.random()*80)
+      // Game State
+      let mode = 'title'; // title | playing | over
+      let score = 0, timeLeft = 60, hp = 4, combo = 0, maxCombo = 0, deflects = 0;
+      let shieldAngle = -Math.PI / 2;
+      let targetAngle = -Math.PI / 2;
+      let shieldArc = 1.05; // radians
+      let shake = 0, hitStop = 0, corePulse = 0, feverFlash = 0;
+      let spawnTimer = 0.25;
+      let enemies = [];
+      let particles = [];
+      let rings = [];
+      let popups = [];
+
+      function updateHearts() {
+        const nodes = heartsWrap.children;
+        for (let i = 0; i < nodes.length; i++) {
+          nodes[i].classList.toggle('lost', i >= hp);
+        }
+      }
+
+      function addBurst(x, y, color, count = 16, speed = 220) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = speed * (0.35 + Math.random() * 0.85);
+          particles.push({
+            x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+            r: 2 + Math.random() * 3.5, life: 1, decay: 1.5 + Math.random() * 1.3, color,
+          });
+        }
+      }
+
+      function addPopup(x, y, text, color) {
+        popups.push({ x, y, text, color, life: 1 });
+      }
+
+      function spawnOrb(isDemo = false) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.max(W, H) * 0.56;
+        const isGold = Math.random() < 0.18;
+        const isFast = !isGold && Math.random() < 0.28;
+        const elapsed = 60 - timeLeft;
+        const baseSpeed = isDemo ? 115 : (135 + elapsed * 2.1) * (isFast ? 1.32 : isGold ? 1.15 : 1);
+        enemies.push({
+          angle: ang,
+          dist,
+          speed: baseSpeed,
+          r: isGold ? 11 : isFast ? 9 : 12,
+          kind: isGold ? 'gold' : isFast ? 'fast' : 'normal',
+          color: isGold ? '#fbbf24' : isFast ? '#fb7185' : '#38bdf8',
+          trail: [],
         });
-    }
+      }
 
-    // 파티클 클래스
-    class Particle{
-        constructor(x,y){
-            this.x=x; this.y=y;
-            this.vx=(Math.random()-0.5)*2;
-            this.vy=(Math.random()-0.5)*2;
-            this.life=60;
-            this.size=2+Math.random()*3;
-            this.hue=200+Math.random()*60;
-        }
-        update(){
-            this.x+=this.vx;
-            this.y+=this.vy;
-            this.life--;
-        }
-        draw(ctx){
-            ctx.fillStyle=`hsl(${this.hue},100%,70%)`;
-            ctx.beginPath();
-            ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
-            ctx.fill();
-        }
-    }
+      // Seed title demo immediately so frame 1 is vibrant & alive
+      for (let i = 0; i < 4; i++) {
+        spawnOrb(true);
+        enemies[enemies.length - 1].dist = ORBIT_R + 75 + i * 55;
+      }
 
-    // 오디오 초기화 (첫 터치에서)
-    function initAudio(){
-        if(audioCtx) return;
-        audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.5;
-        masterGain.connect(audioCtx.destination);
-        // ambient drone
-        const osc = audioCtx.createOscillator();
-        osc.type='sine';
-        osc.frequency.value=30;
-        const gain = audioCtx.createGain();
-        gain.gain.value=0.02;
-        osc.connect(gain).connect(masterGain);
-        osc.start();
-        sounds.drone = {osc,gain};
-        // beep
-        sounds.beep = () => {
-            const o = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            o.type='square';
-            o.frequency.value=800;
-            g.gain.setValueAtTime(0, audioCtx.currentTime);
-            g.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime+0.01);
-            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.2);
-            o.connect(g).connect(masterGain);
-            o.start();
-            o.stop(audioCtx.currentTime+0.2);
-        };
-        // pop
-        sounds.pop = () => {
-            const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate*0.1, audioCtx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
-            const src = audioCtx.createBufferSource();
-            src.buffer=buffer;
-            const g = audioCtx.createGain();
-            g.gain.setValueAtTime(0.3, audioCtx.currentTime);
-            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.1);
-            src.connect(g).connect(masterGain);
-            src.start();
-        };
-        // reward
-        sounds.reward = () => {
-            const o = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            o.type='triangle';
-            o.frequency.setValueAtTime(660, audioCtx.currentTime);
-            o.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime+0.2);
-            g.gain.setValueAtTime(0, audioCtx.currentTime);
-            g.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime+0.02);
-            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.4);
-            o.connect(g).connect(masterGain);
-            o.start();
-            o.stop(audioCtx.currentTime+0.4);
-        };
-    }
+      function startGame() {
+        ensureAudio();
+        mode = 'playing';
+        score = 0;
+        timeLeft = 60;
+        hp = 4;
+        combo = 0;
+        maxCombo = 0;
+        deflects = 0;
+        shake = 0;
+        hitStop = 0;
+        enemies = [];
+        particles = [];
+        rings = [];
+        popups = [];
+        spawnTimer = 0.12;
+        scoreEl.textContent = '0';
+        timeEl.textContent = '60.0';
+        updateHearts();
+        comboBar.classList.remove('visible', 'fever');
+        startSheet.classList.add('hidden');
+        endSheet.classList.add('hidden');
+        // Spawn initial wave immediately so gameplay screen is instantly rich
+        spawnOrb(false);
+        enemies[0].dist = ORBIT_R + 115;
+        spawnOrb(false);
+        enemies[1].dist = ORBIT_R + 210;
+        rings.push({ r: ORBIT_R * 0.6, maxR: ORBIT_R * 1.9, life: 1, color: '#38bdf8' });
+      }
 
-    // 뮤트 토글
-    muteBtn.addEventListener('pointerdown', e=>{
-        e.stopPropagation();
+      function finishGame(survived) {
+        mode = 'over';
+        let isNew = false;
+        if (score > bestScore) {
+          bestScore = score;
+          isNew = true;
+          try { localStorage.setItem('zw_cosmic_best', String(bestScore)); } catch {}
+        }
+        startBestEl.textContent = bestScore.toLocaleString();
+        const rank = score >= 4200 ? 'S' : score >= 2600 ? 'A' : score >= 1300 ? 'B' : 'C';
+        document.getElementById('rankBadge').textContent = rank;
+        document.getElementById('newBestPill').hidden = !isNew;
+        document.getElementById('endTitle').textContent = survived ? '60초 코어 수호 성공!' : '코어 실드 붕괴';
+        document.getElementById('endSub').textContent =
+          rank === 'S' ? '압도적 반사신경! 완벽한 궤도 마스터입니다.' :
+          rank === 'A' ? '뛰어난 패링 감각으로 위협을 막아냈습니다.' :
+          '조금 더 정면으로 맞추면 퍼펙트 피버가 터집니다!';
+        document.getElementById('endScore').textContent = score.toLocaleString();
+        document.getElementById('endCombo').textContent = String(maxCombo);
+        document.getElementById('endDeflect').textContent = String(deflects);
+        endSheet.classList.remove('hidden');
+      }
+
+      function angleDiff(a, b) {
+        let d = (a - b) % (Math.PI * 2);
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
+
+      // Pointer Control (1-hand drag or tap anywhere around core)
+      let dragging = false;
+      function aimFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        targetAngle = Math.atan2(y - CY, x - CX);
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        ensureAudio();
+        if (mode !== 'playing') return;
+        dragging = true;
+        aimFromEvent(e);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging || mode !== 'playing') return;
+        aimFromEvent(e);
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+
+      document.getElementById('startBtn').addEventListener('click', startGame);
+      document.getElementById('restartBtn').addEventListener('click', startGame);
+      muteBtn.addEventListener('click', () => {
+        ensureAudio();
         muted = !muted;
-        if(masterGain) masterGain.gain.value = muted?0:0.5;
-        muteBtn.textContent = muted?'🔇':'🔊';
-    });
+        muteBtn.textContent = muted ? '음소거' : '소리 켜짐';
+        try { localStorage.setItem('zw_cosmic_mute', muted ? '1' : '0'); } catch {}
+      });
 
-    // 팝업 생성
-    function spawnPopup(){
-        const types = [
-            {text:'고장', taps:1},
-            {text:'버그', taps:2},
-            {text:'행동', taps:3}
-        ];
-        const type = types[Math.floor(Math.random()*types.length)];
-        const popup = document.createElement('div');
-        popup.className='popup';
-        popup.textContent=`${type.text} (${type.taps})`;
-        const w = 120, h = 48;
-        const areaHeight = height*0.66;
-        const x = Math.random()*(width-w);
-        const y = areaHeight + Math.random()*(height-areaHeight-h);
-        popup.style.left=`${x}px`;
-        popup.style.top=`${y}px`;
-        popup.dataset.taps=type.taps;
-        popup.dataset.type=type.text;
-        document.body.appendChild(popup);
-        const handler = (e)=>{
-            e.stopPropagation();
-            let t = parseInt(popup.dataset.taps,10);
-            t--;
-            if(t<=0){
-                // 성공
-                popup.remove();
-                favor = Math.min(maxFavor, favor+10);
-                updateGauge();
-                sounds.beep();
-                // 파티클
-                for(let i=0;i<30;i++) particles.push(new Particle(x+w/2, y+h/2));
-                // 보상 사운드
-                if(favor===maxFavor) sounds.reward();
-            }else{
-                popup.dataset.taps=t;
-                popup.textContent=`${type.text} (${t})`;
-                sounds.pop();
+      let lastTs = performance.now();
+      function frame(ts) {
+        const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (hitStop > 0) {
+          hitStop -= rawDt;
+          render(ts / 1000);
+          requestAnimationFrame(frame);
+          return;
+        }
+        const dt = rawDt;
+
+        // Smooth spring shield rotation
+        if (mode === 'title') {
+          targetAngle = (ts / 1000) * 0.9;
+        }
+        shieldAngle += angleDiff(targetAngle, shieldAngle) * Math.min(1, dt * 19);
+        shake = Math.max(0, shake - dt * 28);
+        corePulse = Math.max(0, corePulse - dt * 3.5);
+        feverFlash = Math.max(0, feverFlash - dt * 2.2);
+
+        const isFever = combo >= 8;
+        shieldArc = isFever ? 1.28 : 1.05;
+
+        if (mode === 'playing') {
+          timeLeft -= dt;
+          if (timeLeft <= 0) {
+            timeLeft = 0;
+            timeEl.textContent = '0.0';
+            finishGame(true);
+          } else {
+            timeEl.textContent = timeLeft.toFixed(1);
+          }
+
+          spawnTimer -= dt;
+          if (spawnTimer <= 0) {
+            spawnOrb(false);
+            const progress = (60 - timeLeft) / 60;
+            spawnTimer = Math.max(0.36, 0.96 - progress * 0.56);
+          }
+        } else if (mode === 'title') {
+          spawnTimer -= dt;
+          if (spawnTimer <= 0 && enemies.length < 5) {
+            spawnOrb(true);
+            spawnTimer = 1.1;
+          }
+        }
+
+        // Update incoming orbs
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          e.dist -= e.speed * dt;
+          const ex = CX + Math.cos(e.angle) * e.dist;
+          const ey = CY + Math.sin(e.angle) * e.dist;
+          e.trail.push({ x: ex, y: ey });
+          if (e.trail.length > 9) e.trail.shift();
+
+          // Shield parry collision check
+          if (e.dist <= ORBIT_R + e.r + 6 && e.dist >= ORBIT_R - 18) {
+            const diff = Math.abs(angleDiff(e.angle, shieldAngle));
+            if (diff <= shieldArc * 0.56 || mode === 'title') {
+              const perfect = diff <= shieldArc * 0.24;
+              if (mode === 'playing') {
+                combo += 1;
+                maxCombo = Math.max(maxCombo, combo);
+                deflects += 1;
+                const mult = combo >= 8 ? 3 : combo >= 4 ? 2 : 1;
+                const pts = (e.kind === 'gold' ? 220 : perfect ? 150 : 100) * mult;
+                score += pts;
+                scoreEl.textContent = score.toLocaleString();
+                comboBar.classList.add('visible');
+                comboBar.classList.toggle('fever', combo >= 8);
+                comboText.textContent = `${combo} COMBO`;
+                feverTag.hidden = combo < 8;
+                playParry(combo, perfect);
+                if (perfect || e.kind === 'gold') {
+                  hitStop = 0.028;
+                  shake = 7;
+                  feverFlash = 0.55;
+                } else {
+                  shake = 3.5;
+                }
+                addPopup(
+                  ex,
+                  ey - 12,
+                  e.kind === 'gold' ? `GOLD +${pts}` : perfect ? `PERFECT +${pts}` : `+${pts}`,
+                  e.kind === 'gold' ? '#fde68a' : perfect ? '#67e8f9' : '#ffffff'
+                );
+              }
+              corePulse = 0.8;
+              addBurst(ex, ey, e.color, perfect ? 22 : 14, perfect ? 260 : 185);
+              rings.push({ r: ORBIT_R, maxR: ORBIT_R + 74, life: 1, color: e.color });
+              enemies.splice(i, 1);
+              continue;
             }
-        };
-        popup.addEventListener('pointerdown', handler);
-        popups.push(popup);
-        // 자동 소멸 방지 (30초)
-        setTimeout(()=>{ if(popup.parentElement){ popup.remove(); } },30000);
-    }
+          }
 
-    // 게이지 업데이트
-    function updateGauge(){
-        const deg = (favor/maxFavor)*360;
-        gaugeEl.style.background=`conic-gradient(#0ff ${deg}deg, #333 ${deg}deg)`;
-    }
-
-    // 타이머
-    let timerId=null;
-    function startTimer(){
-        remaining=60;
-        timerEl.textContent=`시간: ${remaining}`;
-        timerId=setInterval(()=>{
-            remaining--;
-            timerEl.textContent=`시간: ${remaining}`;
-            if(remaining<=0) endGame();
-        },1000);
-    }
-
-    // 게임 시작
-    function startGame(){
-        initAudio();
-        startScreen.style.display='none';
-        hud.style.display='flex';
-        muteBtn.style.display='block';
-        gameRunning=true;
-        favor=0;
-        updateGauge();
-        startTimer();
-        // 팝업 주기
-        const popupInterval = setInterval(()=>{
-            if(!gameRunning) {clearInterval(popupInterval);return;}
-            spawnPopup();
-        },1500);
-    }
-
-    // 게임 종료
-    function endGame(){
-        gameRunning=false;
-        clearInterval(timerId);
-        // 정리
-        popups.forEach(p=>p.remove());
-        popups.length=0;
-        // 결과 표시
-        const result = document.createElement('div');
-        result.style.position='absolute';
-        result.style.top='50%';
-        result.style.left='50%';
-        result.style.transform='translate(-50%,-50%)';
-        result.style.background='rgba(0,0,0,0.8)';
-        result.style.padding='24px';
-        result.style.border='2px solid #0ff';
-        result.style.borderRadius='12px';
-        result.style.color='#0ff';
-        result.style.textAlign='center';
-        result.innerHTML=`<div style="font-size:1.5rem;margin-bottom:12px;">시간 종료!</div>
-                         <div style="margin-bottom:12px;">호감도: ${favor}</div>
-                         <div class="btn" id="restartBtn">다시 시작</div>`;
-        document.body.appendChild(result);
-        document.getElementById('restartBtn').addEventListener('pointerdown',()=>{
-            result.remove();
-            startGame();
-        });
-    }
-
-    // 시작 버튼
-    startBtn.addEventListener('pointerdown', e=>{
-        e.stopPropagation();
-        startGame();
-    });
-
-    // 첫 터치에서 오디오 컨텍스트 resume
-    function resumeAudio(){
-        if(audioCtx && audioCtx.state==='suspended'){
-            audioCtx.resume();
+          // Hit core
+          if (e.dist <= 30) {
+            if (mode === 'playing') {
+              hp -= 1;
+              combo = 0;
+              updateHearts();
+              comboBar.classList.remove('visible', 'fever');
+              shake = 14;
+              playDamage();
+              addBurst(CX, CY, '#fb7185', 26, 250);
+              addPopup(CX, CY - 36, 'SHIELD HIT!', '#fb7185');
+              rings.push({ r: 28, maxR: ORBIT_R * 1.4, life: 1, color: '#fb7185' });
+              if (hp <= 0) finishGame(false);
+            }
+            enemies.splice(i, 1);
+          }
         }
-    }
-    document.addEventListener('pointerdown', resumeAudio, {once:true});
 
-    // 메인 루프
-    function loop(){
-        // 배경
-        ctx.clearRect(0,0,width,height);
-        ctx.fillStyle='#0a0a0a';
-        ctx.fillRect(0,0,width,height);
-        // 네온 라인
-        lines.forEach(l=>{
-            ctx.strokeStyle=`hsl(${l.hue},100%,70%)`;
-            ctx.lineWidth=2;
+        // Particles & rings & popups
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const rg = rings[i];
+          rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 8);
+          rg.life -= dt * 2.4;
+          if (rg.life <= 0) rings.splice(i, 1);
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pp = popups[i];
+          pp.y -= 42 * dt;
+          pp.life -= dt * 1.45;
+          if (pp.life <= 0) popups.splice(i, 1);
+        }
+
+        render(ts / 1000);
+        requestAnimationFrame(frame);
+      }
+
+      function render(t) {
+        ctx.save();
+        if (shake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        }
+
+        // Deep Cosmic Gradient Backdrop
+        const bgGrad = ctx.createRadialGradient(CX, CY, 16, CX, CY, Math.max(W, H) * 0.72);
+        bgGrad.addColorStop(0, feverFlash > 0.05 ? '#1b263b' : '#111829');
+        bgGrad.addColorStop(0.55, '#090c14');
+        bgGrad.addColorStop(1, '#05060a');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(-20, -20, W + 40, H + 40);
+
+        // Stars
+        for (const s of stars) {
+          const alpha = s.a * (0.55 + 0.45 * Math.sin(t * s.tw + s.x * 20));
+          ctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Outer Radar Reference Rings
+        for (let k = 1; k <= 3; k++) {
+          ctx.strokeStyle = `rgba(148, 163, 184, ${0.07 - k * 0.015})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(CX, CY, ORBIT_R + k * 64, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Main Orbit Track
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(CX, CY, ORBIT_R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Shockwave Rings
+        for (const rg of rings) {
+          ctx.strokeStyle = rg.color;
+          ctx.globalAlpha = Math.max(0, rg.life * 0.65);
+          ctx.lineWidth = 3 * rg.life;
+          ctx.beginPath();
+          ctx.arc(CX, CY, rg.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Luminous Planetary Core
+        const coreR = 29 + corePulse * 7 + Math.sin(t * 3.5) * 2;
+        const coreGlow = ctx.createRadialGradient(CX, CY, 4, CX, CY, coreR * 2.2);
+        coreGlow.addColorStop(0, '#fef3c7');
+        coreGlow.addColorStop(0.35, combo >= 8 ? '#fbbf24' : '#38bdf8');
+        coreGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = coreGlow;
+        ctx.beginPath();
+        ctx.arc(CX, CY, coreR * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(CX, CY, coreR * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Prism Shield Arc (Gold in Fever, Sapphire normally)
+        const isFever = combo >= 8;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.shadowColor = isFever ? '#fbbf24' : '#38bdf8';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = isFever ? '#fde68a' : '#7dd3fc';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(CX, CY, ORBIT_R, shieldAngle - shieldArc / 2, shieldAngle + shieldArc / 2);
+        ctx.stroke();
+
+        // Inner Sweet-Spot Perfect Highlight
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(CX, CY, ORBIT_R, shieldAngle - shieldArc * 0.22, shieldAngle + shieldArc * 0.22);
+        ctx.stroke();
+        ctx.restore();
+
+        // Incoming Plasma Orbs & Trails
+        for (const e of enemies) {
+          for (let j = 0; j < e.trail.length; j++) {
+            const tp = e.trail[j];
+            const ratio = (j + 1) / e.trail.length;
+            ctx.fillStyle = e.color;
+            ctx.globalAlpha = ratio * 0.32;
             ctx.beginPath();
-            ctx.moveTo(l.x,0);
-            ctx.lineTo(l.x,height);
-            ctx.stroke();
-            l.x+=l.speed;
-            if(l.x>width) l.x=0;
-        });
-        // 파티클
-        for(let i=particles.length-1;i>=0;i--){
-            const p=particles[i];
-            p.update();
-            p.draw(ctx);
-            if(p.life<=0) particles.splice(i,1);
+            ctx.arc(tp.x, tp.y, e.r * ratio * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          const ex = CX + Math.cos(e.angle) * e.dist;
+          const ey = CY + Math.sin(e.angle) * e.dist;
+          ctx.save();
+          ctx.shadowColor = e.color;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = e.color;
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.r * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
-        requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
 
-    // 에러 방어
-    window.addEventListener('error', e=>{ console.error(e.message); });
-})();
-</script>
+        // Particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
 
-<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
-<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+        // Floating Score Popups
+        ctx.textAlign = 'center';
+        ctx.font = '800 14px -apple-system, BlinkMacSystemFont, sans-serif';
+        for (const pp of popups) {
+          ctx.globalAlpha = Math.max(0, pp.life);
+          ctx.fillStyle = pp.color;
+          ctx.fillText(pp.text, pp.x, pp.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+
+  <div class="zw-topbar" id="zw-topbar" hidden>
+    <a class="zw-back" href="../../index.html">← 스토어</a>
+    <span class="zw-brand">COSMIC CORE ARCADE</span>
+  </div>
+  <script>(function(){try{var p=new URLSearchParams(location.search);if(window.self===window.top&&!p.has('embed')){var b=document.getElementById('zw-topbar');if(b){b.hidden=false;document.body.classList.add('has-topbar');}}}catch(e){}})();</script>
 </body>
 </html>
