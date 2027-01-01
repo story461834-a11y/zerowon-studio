@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+<meta charset="UTF-8">
+<title>반짝이 빙글: 로파이 루프 시프트</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:linear-gradient(180deg,#0a1929,#2d1b4e);}
+  canvas{position:absolute;top:0;left:0;}
+  #ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+  #target{position:absolute;top:50%;left:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#ffffff55;box-shadow:0 0 20px 5px #ffffff55;pointer-events:auto;}
+  #captureZone{position:absolute;bottom:20px;left:0;width:80px;height:40px;background:#ffffff55;box-shadow:0 0 10px 2px #ffffff55;pointer-events:auto;}
+  #muteBtn{position:absolute;top:20px;right:20px;width:48px;height:48px;background:#ffffff55;border:none;border-radius:8px;pointer-events:auto;font-size:18px;color:#000;}
+  #score{position:absolute;top:20px;left:20px;color:#fff;font-size:24px;pointer-events:none;}
+  #timer{position:absolute;top:20px;right:80px;color:#fff;font-size:24px;pointer-events:none;}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div id="ui">
+  <div id="target"></div>
+  <div id="captureZone"></div>
+  <button id="muteBtn">🔇</button>
+  <div id="score">0</div>
+  <div id="timer">60</div>
+</div>
+<script>
+(function(){
+  const canvas=document.getElementById('bgCanvas');
+  const ctx=canvas.getContext('2d');
+  const target=document.getElementById('target');
+  const capture=document.getElementById('captureZone');
+  const muteBtn=document.getElementById('muteBtn');
+  const scoreEl=document.getElementById('score');
+  const timerEl=document.getElementById('timer');
+  let audioCtx=null;
+  let isMuted=false;
+  let score=0;
+  let highScore=0;
+  let startTime=0;
+  let timerInterval=null;
+  let captureStart=0;
+  let captureActive=false;
+  const bpm=120;
+  const beatDuration=60000/bpm;
+  const stepDuration=beatDuration/4;
+  const ringCount=16;
+  const rings=[];
+  const particles=[];
+  const devicePixelRatio=window.devicePixelRatio||1;
+  function resize(){
+    canvas.width=window.innerWidth*devicePixelRatio;
+    canvas.height=window.innerHeight*devicePixelRatio;
+    canvas.style.width=window.innerWidth+'px';
+    canvas.style.height=window.innerHeight+'px';
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+  }
+  window.addEventListener('resize',resize);
+  resize();
+  function initRings(){
+    rings.length=0;
+    const w=window.innerWidth;
+    const h=window.innerHeight;
+    const spacing=w/(ringCount+1);
+    for(let i=0;i<ringCount;i++){
+      rings.push({x:spacing*(i+1),y:h/2,r:40,phase:i/(ringCount)});
+    }
+  }
+  initRings();
+  function playSound(frequency,detune,attack,release){
+    if(isMuted||!audioCtx)return;
+    const osc=audioCtx.createOscillator();
+    const gain=audioCtx.createGain();
+    osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+    osc.detune.setValueAtTime(detune, audioCtx.currentTime);
+    osc.type='sine';
+    gain.gain.setValueAtTime(0, audioCtx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime+attack);
+    gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime+attack+release);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime+attack+release);
+  }
+  function initAudio(){
+    if(audioCtx)return;
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    audioCtx.resume();
+  }
+  target.addEventListener('pointerdown',function(){
+    initAudio();
+    playSound(200,0,0.05,0.15);
+    captureStart=performance.now();
+    captureActive=true;
+    capture.style.left='0px';
+  });
+  capture.addEventListener('pointerdown',function(){
+    if(!captureActive)return;
+    const now=performance.now();
+    const elapsed=now-captureStart;
+    const pos=parseFloat(capture.style.left);
+    const center=window.innerWidth/2;
+    if(Math.abs(pos+40-center)<30){
+      playSound(220,0,0.05,0.2);
+      score++;
+      scoreEl.textContent=score;
+      particles.push({x:pos+40,y:window.innerHeight-20,r:10,alpha:1});
+      if(score>highScore){
+        highScore=score;
+        try{localStorage.setItem('highScore',highScore);}catch(e){}
+      }
+    }
+    captureActive=false;
+  });
+  muteBtn.addEventListener('pointerdown',function(){
+    isMuted=!isMuted;
+    muteBtn.textContent=isMuted?'🔈':'🔇';
+  });
+  function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const t=performance.now()/1000;
+    rings.forEach(r=>{
+      const glow=(Math.sin(t*2+Math.PI*2*r.phase)+1)/2;
+      const grad=ctx.createRadialGradient(r.x,r.y,0,r.x,r.y,r.r);
+      grad.addColorStop(0,'rgba(255,255,255,0)');
+      grad.addColorStop(0.5,'rgba(255,255,255,'+glow*0.5+')');
+      grad.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+      ctx.fill();
+    });
+    if(captureActive){
+      const elapsed=performance.now()-captureStart;
+      const pos=(elapsed/2000)*window.innerWidth;
+      capture.style.left=pos+'px';
+      if(pos>window.innerWidth){captureActive=false;}
+    }
+    particles.forEach(p=>{
+      p.alpha-=0.02;
+      if(p.alpha<=0){p.removed=true;}
+      ctx.fillStyle='rgba(212,163,115,'+p.alpha+')';
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    });
+    for(let i=particles.length-1;i>=0;i--)if(particles[i].removed)particles.splice(i,1);
+    requestAnimationFrame(animate);
+  }
+  animate();
+  function startTimer(){
+    startTime=performance.now();
+    timerInterval=setInterval(()=>{let elapsed=Math.floor((performance.now()-startTime)/1000);let rem=60-elapsed;if(rem<0)rem=0;timerEl.textContent=rem; if(rem===0){clearInterval(timerInterval);captureActive=false;}},1000);
+  }
+  startTimer();
+  try{highScore=Number(localStorage.getItem('highScore'))||0;}catch(e){}
+})();
+</script>
+
+<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
+<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+</body>
+</html>
