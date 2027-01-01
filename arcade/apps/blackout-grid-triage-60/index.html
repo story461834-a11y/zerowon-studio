@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+<meta charset="UTF-8">
+<title>블랙아웃 그리드: 60초</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+    html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;font-family:sans-serif;color:#fff;}
+    #ui{position:absolute;top:0;left:0;width:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center;z-index:10;}
+    .btn{pointer-events:auto;min-height:48px;padding:0 16px;margin:8px;background:#111;border:2px solid #0ff;color:#0ff;border-radius:8px;font-size:1rem;cursor:pointer;}
+    #startScreen{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#000;}
+    #gameCanvas{display:block;width:100%;height:100%;}
+    #capacityBar{position:absolute;bottom:8px;left:8px;width:calc(100% - 16px);height:24px;background:#222;border:2px solid #0ff;border-radius:4px;overflow:hidden;pointer-events:none;}
+    #capacityFill{height:100%;background:#0ff;width:0%;}
+    #timer{position:absolute;top:8px;right:8px;font-size:1.2rem;pointer-events:none;}
+    #muteBtn{position:absolute;top:8px;left:8px;min-height:48px;}
+</style>
+</head>
+<body>
+<div id="startScreen">
+    <h1 style="color:#0ff; margin:0 0 16px;">블랙아웃 그리드: 60초</h1>
+    <button id="startBtn" class="btn">시작</button>
+</div>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+    <div id="timer">60</div>
+    <button id="muteBtn" class="btn">음소거</button>
+    <div id="capacityBar"><div id="capacityFill"></div></div>
+</div>
+
+<script>
+(() => {
+    // ---------- 기본 설정 ----------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const GRID = 3;
+    const CELL_SIZE = 100; // logical size, will be scaled
+    const BASE_CAPACITY = 10;
+    const BOOST_MULT = 1.2;
+    const BOOST_DURATION = 5000; // ms
+    const SPIKE_INTERVAL = 2000; // ms
+    const DEMAND_MAX = 5;
+    const HOLD_TIME = 500; // ms
+    const SWIPE_THRESHOLD = 30; // px
+    const GAME_TIME = 60; // seconds
+
+    // ---------- 상태 ----------
+    let cells = [];
+    let totalCapacity = BASE_CAPACITY;
+    let capacityUsed = 0;
+    let boostActive = false;
+    let boostTimer = null;
+    let gameRunning = false;
+    let remainingTime = GAME_TIME;
+    let timerId = null;
+    let spikeTimer = null;
+    let selectedCell = null;
+    let pointerDownInfo = null;
+    let audioCtx = null;
+    let muted = false;
+
+    // ---------- 오디오 ----------
+    const createOsc = (freq, type='sine') => {
+        const osc = audioCtx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = freq;
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.001;
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start();
+        return {osc,gain};
+    };
+    const playTick = () => {
+        if (muted) return;
+        const {osc,gain}=createOsc(800,'square');
+        gain.gain.setTargetAtTime(0.2, audioCtx.currentTime, 0.01);
+        setTimeout(()=>{gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02); osc.stop(audioCtx.currentTime+0.05);},50);
+    };
+    const playBoost = () => {
+        if (muted) return;
+        const {osc,gain}=createOsc(200,'sawtooth');
+        gain.gain.setTargetAtTime(0.3, audioCtx.currentTime, 0.01);
+        setTimeout(()=>{gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02); osc.stop(audioCtx.currentTime+0.2);},200);
+    };
+    const playFail = () => {
+        if (muted) return;
+        const {osc,gain}=createOsc(100,'triangle');
+        gain.gain.setTargetAtTime(0.15, audioCtx.currentTime, 0.01);
+        setTimeout(()=>{gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02); osc.stop(audioCtx.currentTime+0.5);},500);
+    };
+    const startDrone = () => {
+        const {osc,gain}=createOsc(60,'sine');
+        gain.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.5);
+        return {osc,gain};
+    };
+    let droneNode = null;
+
+    // ---------- 초기화 ----------
+    const init = () => {
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        document.getElementById('startBtn').addEventListener('pointerdown', startGame);
+        document.getElementById('muteBtn').addEventListener('pointerdown', toggleMute);
+        canvas.addEventListener('pointerdown', onPointerDown);
+        canvas.addEventListener('pointerup', onPointerUp);
+        canvas.addEventListener('pointercancel', onPointerCancel);
+        // 초기 셀 데이터
+        for (let i=0;i<GRID*GRID;i++){
+            cells.push({demand:0, allocated:0, glitch:0, glitchTimer:0});
+        }
+    };
+
+    // ---------- 캔버스 ----------
+    function resizeCanvas(){
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = w*dpr;
+        canvas.height = h*dpr;
+        canvas.style.width = w+'px';
+        canvas.style.height = h+'px';
+        ctx.scale(dpr,dpr);
+    }
+
+    // ---------- 게임 로직 ----------
+    function startGame(){
+        // 오디오 컨텍스트 잠금 해제
+        if (!audioCtx){
+            audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+            audioCtx.resume();
+            droneNode = startDrone();
+        }
+        document.getElementById('startScreen').style.display='none';
+        resetGameState();
+        gameRunning = true;
+        timerId = setInterval(updateTimer,1000);
+        spikeTimer = setInterval(spawnSpikes, SPIKE_INTERVAL);
+        requestAnimationFrame(gameLoop);
+    }
+
+    function resetGameState(){
+        totalCapacity = BASE_CAPACITY;
+        capacityUsed = 0;
+        boostActive = false;
+        remainingTime = GAME_TIME;
+        cells.forEach(c=>{c.demand=0;c.allocated=0;c.glitch=0;c.glitchTimer=0;});
+        updateCapacityBar();
+        document.getElementById('timer').textContent = remainingTime;
+    }
+
+    function updateTimer(){
+        remainingTime--;
+        document.getElementById('timer').textContent = remainingTime;
+        if (remainingTime<=0) endGame();
+    }
+
+    function endGame(){
+        clearInterval(timerId);
+        clearInterval(spikeTimer);
+        gameRunning = false;
+        // 간단한 결과 표시
+        alert('시간 종료! 남은 용량: '+(totalCapacity-capacityUsed).toFixed(1));
+        document.getElementById('startScreen').style.display='flex';
+    }
+
+    function spawnSpikes(){
+        cells.forEach(c=>{
+            // 30% 확률로 새로운 스파이크
+            if (Math.random()<0.3){
+                c.demand = Math.min(DEMAND_MAX, c.demand + Math.ceil(Math.random()*2));
+            }
+        });
+    }
+
+    function allocateToCell(cell){
+        if (capacityUsed >= totalCapacity) return;
+        if (cell.allocated >= cell.demand) return;
+        cell.allocated++;
+        capacityUsed++;
+        updateCapacityBar();
+        playTick();
+    }
+
+    function resetCell(cell){
+        capacityUsed -= cell.allocated;
+        cell.allocated = 0;
+        updateCapacityBar();
+    }
+
+    function activateBoost(){
+        if (boostActive) return;
+        boostActive = true;
+        totalCapacity = Math.round(BASE_CAPACITY * BOOST_MULT);
+        updateCapacityBar();
+        playBoost();
+        boostTimer = setTimeout(()=>{
+            boostActive = false;
+            totalCapacity = BASE_CAPACITY;
+            if (capacityUsed > totalCapacity){
+                capacityUsed = totalCapacity;
+                // Trim allocations proportionally (simple)
+                let excess = capacityUsed - totalCapacity;
+                cells.forEach(c=>{
+                    if (excess<=0) return;
+                    let reduce = Math.min(c.allocated, excess);
+                    c.allocated -= reduce;
+                    excess -= reduce;
+                });
+            }
+            updateCapacityBar();
+        },BOOST_DURATION);
+    }
+
+    function toggleMute(){
+        muted = !muted;
+        document.getElementById('muteBtn').textContent = muted?'음소거':'음소거 해제';
+        if (muted && droneNode){
+            droneNode.gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+        }else if (droneNode){
+            droneNode.gain.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.5);
+        }
+    }
+
+    // ---------- 입력 ----------
+    function onPointerDown(e){
+        if (!gameRunning) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const cell = getCellAt(x,y);
+        pointerDownInfo = {
+            time: Date.now(),
+            x, y,
+            cell,
+            moved:false
+        };
+    }
+
+    function onPointerMove(e){
+        if (!pointerDownInfo) return;
+        const dx = e.clientX - pointerDownInfo.x;
+        const dy = e.clientY - pointerDownInfo.y;
+        if (Math.hypot(dx,dy)>10) pointerDownInfo.moved = true;
+    }
+
+    function onPointerUp(e){
+        if (!pointerDownInfo) return;
+        const duration = Date.now() - pointerDownInfo.time;
+        const dx = e.clientX - pointerDownInfo.x;
+        // Swipe left detection
+        if (!pointerDownInfo.moved && duration<500 && dx<-SWIPE_THRESHOLD){
+            if (selectedCell){
+                resetCell(selectedCell);
+                selectedCell = null;
+            }
+        }else if (duration>=HOLD_TIME && !pointerDownInfo.moved){
+            // Hold
+            activateBoost();
+        }else if (duration<500 && !pointerDownInfo.moved){
+            // Tap
+            if (pointerDownInfo.cell){
+                allocateToCell(pointerDownInfo.cell);
+                selectedCell = pointerDownInfo.cell;
+            }
+        }
+        pointerDownInfo = null;
+    }
+
+    function onPointerCancel(){
+        pointerDownInfo = null;
+    }
+
+    canvas.addEventListener('pointermove', onPointerMove);
+
+    function getCellAt(px,py){
+        const w = canvas.width/dpr;
+        const h = canvas.height/dpr;
+        const cellW = w/GRID;
+        const cellH = h/GRID;
+        const col = Math.floor(px / cellW);
+        const row = Math.floor(py / cellH);
+        const idx = row*GRID+col;
+        return cells[idx];
+    }
+
+    // ---------- 렌더링 ----------
+    function gameLoop(){
+        if (!gameRunning) return;
+        updateCells();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function updateCells(){
+        cells.forEach(c=>{
+            if (c.allocated < c.demand){
+                c.glitchTimer += 16;
+                if (c.glitchTimer>1000 && c.glitch===0){
+                    c.glitch = 1;
+                    playFail();
+                }
+            }else{
+                c.glitchTimer = 0;
+                c.glitch = 0;
+            }
+        });
+    }
+
+    function draw(){
+        const w = canvas.width/dpr;
+        const h = canvas.height/dpr;
+        ctx.clearRect(0,0,w,h);
+        // 배경
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0,0,w,h);
+        // 그리드
+        const cellW = w/GRID;
+        const cellH = h/GRID;
+        cells.forEach((c,i)=>{
+            const col = i%GRID;
+            const row = Math.floor(i/GRID);
+            const x = col*cellW;
+            const y = row*cellH;
+            // 셀 배경
+            ctx.fillStyle = '#111';
+            ctx.fillRect(x+2,y+2,cellW-4,cellH-4);
+            // 수요 스파이크 웨이브
+            if (c.demand>0){
+                const maxRadius = Math.min(cellW,cellH)/2 - 8;
+                const radius = maxRadius * (c.demand/DEMAND_MAX);
+                const pulse = Math.sin(Date.now()/200)*2;
+                ctx.beginPath();
+                ctx.arc(x+cellW/2, y+cellH/2, radius+pulse,0,Math.PI*2);
+                ctx.strokeStyle = 'rgba(0,255,255,0.6)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            // 할당량 게이지
+            const gaugeHeight = (cellH-12)*(c.allocated/BASE_CAPACITY);
+            ctx.fillStyle = '#0ff';
+            ctx.fillRect(x+6, y+cellH-6-gaugeHeight, cellW-12, gaugeHeight);
+            // 글리치 효과
+            if (c.glitch){
+                ctx.fillStyle = 'rgba(255,0,255,0.2)';
+                for(let i=0;i<10;i++){
+                    const gx = x + Math.random()*cellW;
+                    const gy = y + Math.random()*cellH;
+                    const gw = Math.random()*10+5;
+                    const gh = Math.random()*10+5;
+                    ctx.fillRect(gx,gy,gw,gh);
+                }
+            }
+        });
+    }
+
+    function updateCapacityBar(){
+        const fill = document.getElementById('capacityFill');
+        const percent = Math.min(100, (capacityUsed/totalCapacity)*100);
+        fill.style.width = percent+'%';
+    }
+
+    // ---------- 로컬스토리지 (예시) ----------
+    try{
+        const saved = localStorage.getItem('blackout_grid_highscore');
+        // 사용 안 함, 예시만
+    }catch(e){/* 무시 */ }
+
+    // ---------- 초기 실행 ----------
+    init();
+})();
+</script>
+
+<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
+<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+</body>
+</html>

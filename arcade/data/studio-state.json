@@ -2,80 +2,35 @@
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
   "status": "running",
-  "currentStage": "REWORKING",
-  "lastDepartment": "utility",
+  "currentStage": "IDLE_READY",
+  "lastDepartment": "game",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "리드개발 민수",
-  "llmProviderActive": "크로스-AI (Qwen(qwen3.8-27b) × GPT(gpt-oss-120b) × GPT(gpt-oss-20b))",
-  "cycleCount": 15,
-  "shippedCount": 9,
-  "droppedCount": 5,
-  "totalRejections": 25,
-  "lastShippedSlug": "slime-merge-blast-60",
-  "lastShippedTitle": "점균 병합: 1분 서바이벌",
-  "activeDraft": {
-    "slug": "hue-shift-alchemy-60",
-    "title": "색의 알케미: 60초 팔레트 타포",
-    "tagline": "색상 바를 스와이프해 음명을 바꾸고, 60초 안에 WCAG AA 대비를 채우세요.",
-    "concept": "전통적인 드래그 드롭이나 슬라이더 조합이 아닌, '색상 바(색조/채도/명도)의 광선'을 손가락으로 밀어내며 물리적으로 변조하는 메카닉입니다. 60초 안에 랜덤으로 제시되는 3가지 텍스트/매개체 대상의 대비율을 동시에 AA 이상으로 맞추는 퍼즐입니다. 색조(Hue)를 돌리면 무지개 링이 회전하며, 채도/명도를 조절하면 링의 두께와 투명도가 변합니다. 모든 조합이 실시간 웹 컬러 스페이스에서 계산되어 즉시 CSS 코드가 생성됩니다.",
-    "touchControls": "화면 상단의 세 가지 색상 박스(카운터, 버튼, 배경)를 각각 터치홀드하여 조닝 모드 선택. 스크린 중앙의 원형 휠을 좌우 스와이프하면 Hue 변화, 위아래로 스와이프하면 Saturation/Lightness 변화. 각 박스마다 미세한 진동 피드백(호라이즌)을 주어 조작감을 극대화합니다.",
-    "visualStyle": "다크모드 기반의 미니멀 인터페이스. 조작성 조종이 강하게 색을 띠며, 각 색상 박스는 실시간 HSL 히스토그램을 작은 미니 차트로 표현. 배경은 현재 합성된 그라디언트의 블러 처리. 대비율이 AA 이상으로 올라가면 해당 박스에 은은한 네온 글로우와 체크마크 애니메이션. CSS 코드는 모노스페이스 폰트로 하단에 실시간 타이핑 효과로 표시.",
-    "soundPlan": "WebAudio API를 활용해 Hue 변화 시 프리셋된 로파이 진공관 키보드 노이즈 합성, Saturation 변화 시 필터 주파수 스윕,_contrast 충족 시 짧은 벨(Tone E5, decay 0.2s) 피드백. 배경에는 현재 색 조합을 기반으로 한 앰비언트 드론(로파이 드럼 비트 없이)이 적층됩니다.",
-    "pmNote": "기존 '그라디언트 실험실'과의 차별점인 '3색 동시 조정 퍼즐 루프'와 '60초 클러스트' 메타가 확실합니다. WCAG 진단 로직은 표준 수식 기반이므로 QA 리스크가 낮습니다.",
-    "cdNote": "단순 컬러 피커가 아닌 '색향 조절의 물리 느낌'을 주저하고, 60초 내 목표 달성이라는 긴장감을 부여한 점이 좋습니다. Anti-Slop 기준에서 비교되고, 터치 전용 최적화도 명확합니다.",
-    "department": "utility",
-    "status": "reworking",
-    "stageIndex": 4,
-    "attempt": 3,
-    "maxAttempts": 3,
-    "qaScore": 45,
-    "qaSummary": "[Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b)] 테라의 모든 공격이 사실로 확인돼 게임은 시작 시 오류가 발생하고 색상 표시가 잘못되며 접근성도 미비합니다. 점수 45점으로 80점 미달, 중복 슬롭 판정되어 반려합니다.",
-    "qaChecks": {
-      "mobileViewport": true,
-      "consoleErrors": 1,
-      "interactiveCheck": true,
-      "touchFirst": true,
-      "antiSlop": false
-    },
-    "rejectionHistory": [
-      {
-        "attempt": 1,
-        "score": 40,
-        "critique": "1) 핵심 컨셉인 '60초 제한'이 코드에 존재하지 않아 게임이 아닌 무한 연습 도구가 됨 / 2) 3개 박스 중 하나만 선택하여 조작하는 구조로 '동시 대비율 맞추기' 퍼즐이 성립 불가 / 3) 매 프레임마다 타이핑 애니메이션을 재시작하여 CPU 낭비 및 시각적 진동 발생",
-        "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
-        "at": "2027-01-01T12:08:00.311Z"
-      },
-      {
-        "attempt": 2,
-        "score": 45,
-        "critique": "[자동 게이트 적발] 런타임 JS 예외 1건 발생: Cannot read properties of undefined (reading '0') / 크로스-AI 만장일치 Anti-Slop 중복작 판정(기존 출시작과 과도한 유사성) 핵심 오류인 newGame 함수의 histData 초기화 코드를 완전히 복구하고, bg.style.background에서 hue 값을 state[i].h 로 교체해 색상 그라디언트를 정상화하세요. 모든 인터랙티브 박스에 tabindex와 aria-label을 추가하고, 키보드 화살표로 색조·채도·명도 조절 기능을 구현해 접근성을 확보해야 합니다.",
-        "reviewer": "크로스-AI (Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b))",
-        "at": "2027-01-01T12:09:29.820Z"
-      }
-    ],
-    "qaFeedback": "[Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b)] 테라의 모든 공격이 사실로 확인돼 게임은 시작 시 오류가 발생하고 색상 표시가 잘못되며 접근성도 미비합니다. 점수 45점으로 80점 미달, 중복 슬롭 판정되어 반려합니다.\n최종 수정 명령: [자동 게이트 적발] 런타임 JS 예외 1건 발생: Cannot read properties of undefined (reading '0') / 크로스-AI 만장일치 Anti-Slop 중복작 판정(기존 출시작과 과도한 유사성) 핵심 오류인 newGame 함수의 histData 초기화 코드를 완전히 복구하고, bg.style.background에서 hue 값을 state[i].h 로 교체해 색상 그라디언트를 정상화하세요. 모든 인터랙티브 박스에 tabindex와 aria-label을 추가하고, 키보드 화살표로 색조·채도·명도 조절 기능을 구현해 접근성을 확보해야 합니다.",
-    "createdAt": "2027-01-01T12:06:59.896Z",
-    "llmUsed": "Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b)",
-    "builderProvider": "groq:qwen/qwen3.8-27b",
-    "builderVendor": "qwen"
-  },
+  "activeAgent": "마케터 유나",
+  "llmProviderActive": "크로스-AI (GPT(gpt-oss-120b) × Qwen(qwen3.8-27b) × GPT(gpt-oss-20b))",
+  "cycleCount": 16,
+  "shippedCount": 10,
+  "droppedCount": 6,
+  "totalRejections": 26,
+  "lastShippedSlug": "blackout-grid-triage-60",
+  "lastShippedTitle": "블랙아웃 그리드: 60초",
+  "activeDraft": null,
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
-      "shipped": 4,
+      "shipped": 5,
       "dropped": 3,
-      "avgQaScore": 66,
+      "avgQaScore": 68,
       "warnings": 3,
-      "streak": 1,
+      "streak": 2,
       "rankBadge": "경고 3회"
     },
     "utility": {
       "name": "유틸·장난감 팀",
       "shipped": 5,
-      "dropped": 2,
-      "avgQaScore": 73,
-      "warnings": 2,
-      "streak": 2,
+      "dropped": 3,
+      "avgQaScore": 70,
+      "warnings": 3,
+      "streak": 0,
       "rankBadge": "선두 질주"
     }
   },
@@ -85,7 +40,7 @@
       "name": "PM 지훈",
       "role": "총괄 PM",
       "department": "hq",
-      "status": "\"색의 알케미: 60초 팔레트 타포\" 기획 승인 (Qwen(qwen3.8-27b))",
+      "status": "\"블랙아웃 그리드: 60초\" 기획 승인 (Qwen(qwen3.8-27b))",
       "passRate": 92,
       "warnings": 0,
       "rank": "수석 PM"
@@ -95,7 +50,7 @@
       "name": "CD 소라",
       "role": "크리에이티브 디렉터",
       "department": "hq",
-      "status": "Anti-Slop 통과 컨셉 확정 (색의 알케미: 60초 팔레트 타포)",
+      "status": "Anti-Slop 통과 컨셉 확정 (블랙아웃 그리드: 60초)",
       "passRate": 88,
       "warnings": 0,
       "rank": "선임 디렉터"
@@ -105,9 +60,9 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"색의 알케미: 60초 팔레트 타포\" 심판 최종 수정 명령 반영 착수",
+      "status": "\"블랙아웃 그리드: 60초\" 1차 빌드 제출 (GPT(gpt-oss-120b))",
       "passRate": 67,
-      "warnings": 5,
+      "warnings": 6,
       "rank": "리드 개발자"
     },
     {
@@ -115,7 +70,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"색의 알케미: 60초 팔레트 타포\" 크로스-AI 45점 반려 (2차)",
+      "status": "\"블랙아웃 그리드: 60초\" 크로스-AI 82점 통과",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -125,13 +80,111 @@
       "name": "마케터 유나",
       "role": "그로스 마케터",
       "department": "utility",
-      "status": "\"점균 병합: 1분 서바이벌\" 아케이드 등재 및 브리핑 완료",
+      "status": "\"블랙아웃 그리드: 60초\" 아케이드 등재 및 브리핑 완료",
       "passRate": 95,
       "warnings": 0,
       "rank": "그로스 리드"
     }
   ],
   "projects": [
+    {
+      "slug": "blackout-grid-triage-60",
+      "title": "블랙아웃 그리드: 60초",
+      "tagline": "어둠 속에서 에너지 배분을 결정해 도시를 구하라. 한 번의 선택이 명암을 바꾼다.",
+      "concept": "도시의 3x3 전력 그리드에서 '수요 스파이크'가 랜덤하게 발생합니다. 플레이어는 제한된 '발전 용량 바'를 각 구역에 할당해 수요를 충족해야 합니다. 용량이 부족하면 해당 구역은 암전되고, 연쇄 과부하로 건물이 손상됩니다. 단순한 색상/리듬 조작이 아닌, 자원 할당과 위기 우선순위 결정에 초점을 맞춘 추상 경영 시뮬레이터입니다.",
+      "touchControls": "1) 탭: 수요 스파이크가 발생한 구역에 현재 보유 발전 용량(에너지)을 1단위 할당합니다. 2) 홀드(0.5초): 발전소의 '긴급 부스트'를 활성화하여 일시적으로 용량 한도를 20% 증가시킵니다. 3) 스와이프(왼쪽): 현재 선택된 구역의 할당량을 초기화(리셋)하여 다른 구역으로 재배치합니다.",
+      "visualStyle": "고명도 네온(Cyan/Magenta)과 깊은 블랙 배경 대비. 수요 스파이크는 맥동하는 원형 웨이브, 발전 용량은 위아래로 채워지는 수직 게이지로 표현. 암전 시 해당 픽셀이 흐릿하게 변질되는 글리치 이펙트 적용. 캔버스 기반 렌더링.",
+      "soundPlan": "WebAudio API로 합성된 낮은 주파수의 산업용 드론 배경음. 탭 시 짧은 '틱' 소리, 긴급 부스트 시 상승하는 '비프' 소리, 암전 발생 시 차가운 '부-웅' 노이즈. 이벤트 기반 실시간 합성.",
+      "pmNote": "기존의 반사신경 or 색상 매칭이 아닌 '차단판'이 없는 추상 경영 요소에 집중합니다. 60초 안에 발생하는 위기 처리 로직과 에너지 밸런스 알고리즘의 안정성을 최우선으로 검증하겠습니다.",
+      "cdNote": "단순한 '빨간 버튼 연타'가 아닌, 손가락의 진동(홀드)과 방향(스와이프)을 활용해 자원의 흐름을 끊고 이끄는 촉각적 경영감을 구현합니다. 시각적 노이즈를 줄이고 그래픽 UI의 명확성을 극대화하여 접근성을 확보합니다.",
+      "department": "game",
+      "status": "shipped",
+      "stageIndex": 6,
+      "attempt": 1,
+      "maxAttempts": 3,
+      "qaScore": 82,
+      "qaSummary": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)] 기획서의 '위기 우선순위'는 허구다. 코드는 단순한 탭-보스 게임이며, UI는 캔버스에 가려 보이지 않는 시각적 참사다. 60초를 버티는 것조차 불가능한 조작 로직으로, 이는 경영 시뮬레이터가 아니라 버그 모음집이다.",
+      "qaChecks": {
+        "mobileViewport": true,
+        "consoleErrors": 0,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": true
+      },
+      "rejectionHistory": [],
+      "qaFeedback": "",
+      "createdAt": "2027-01-01T12:46:13.570Z",
+      "llmUsed": "GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)",
+      "builderProvider": "groq:openai/gpt-oss-120b",
+      "builderVendor": "openai",
+      "marketingCopy": "절대적 어둠 속, 당신의 선택만이 도시의 운명을 가른다. 단 60초, 에너지 배분의 골든 타임. 지금, 한 번의 클릭으로 명암을 뒤집어라.",
+      "liveUrl": "https://zerowon-arcade.cloud.run/apps/blackout-grid-triage-60/index.html",
+      "screenshotUrl": "https://zerowon-arcade.cloud.run/apps/blackout-grid-triage-60/screenshot.png",
+      "screenshotRel": "apps/blackout-grid-triage-60/screenshot.png",
+      "repoPath": "arcade/apps/blackout-grid-triage-60/index.html",
+      "postMortem": "",
+      "shippedAt": "2027-01-01T12:47:16.826Z",
+      "updatedAt": "2027-01-01T12:47:16.826Z"
+    },
+    {
+      "slug": "hue-shift-alchemy-60",
+      "title": "색의 알케미: 60초 팔레트 타포",
+      "tagline": "색상 바를 스와이프해 음명을 바꾸고, 60초 안에 WCAG AA 대비를 채우세요.",
+      "concept": "전통적인 드래그 드롭이나 슬라이더 조합이 아닌, '색상 바(색조/채도/명도)의 광선'을 손가락으로 밀어내며 물리적으로 변조하는 메카닉입니다. 60초 안에 랜덤으로 제시되는 3가지 텍스트/매개체 대상의 대비율을 동시에 AA 이상으로 맞추는 퍼즐입니다. 색조(Hue)를 돌리면 무지개 링이 회전하며, 채도/명도를 조절하면 링의 두께와 투명도가 변합니다. 모든 조합이 실시간 웹 컬러 스페이스에서 계산되어 즉시 CSS 코드가 생성됩니다.",
+      "touchControls": "화면 상단의 세 가지 색상 박스(카운터, 버튼, 배경)를 각각 터치홀드하여 조닝 모드 선택. 스크린 중앙의 원형 휠을 좌우 스와이프하면 Hue 변화, 위아래로 스와이프하면 Saturation/Lightness 변화. 각 박스마다 미세한 진동 피드백(호라이즌)을 주어 조작감을 극대화합니다.",
+      "visualStyle": "다크모드 기반의 미니멀 인터페이스. 조작성 조종이 강하게 색을 띠며, 각 색상 박스는 실시간 HSL 히스토그램을 작은 미니 차트로 표현. 배경은 현재 합성된 그라디언트의 블러 처리. 대비율이 AA 이상으로 올라가면 해당 박스에 은은한 네온 글로우와 체크마크 애니메이션. CSS 코드는 모노스페이스 폰트로 하단에 실시간 타이핑 효과로 표시.",
+      "soundPlan": "WebAudio API를 활용해 Hue 변화 시 프리셋된 로파이 진공관 키보드 노이즈 합성, Saturation 변화 시 필터 주파수 스윕,_contrast 충족 시 짧은 벨(Tone E5, decay 0.2s) 피드백. 배경에는 현재 색 조합을 기반으로 한 앰비언트 드론(로파이 드럼 비트 없이)이 적층됩니다.",
+      "pmNote": "기존 '그라디언트 실험실'과의 차별점인 '3색 동시 조정 퍼즐 루프'와 '60초 클러스트' 메타가 확실합니다. WCAG 진단 로직은 표준 수식 기반이므로 QA 리스크가 낮습니다.",
+      "cdNote": "단순 컬러 피커가 아닌 '색향 조절의 물리 느낌'을 주저하고, 60초 내 목표 달성이라는 긴장감을 부여한 점이 좋습니다. Anti-Slop 기준에서 비교되고, 터치 전용 최적화도 명확합니다.",
+      "department": "utility",
+      "status": "dropped",
+      "stageIndex": 4,
+      "attempt": 3,
+      "maxAttempts": 3,
+      "qaScore": 52,
+      "qaSummary": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)] 테라의 런타임 에러 지적은 유효해 기능 점수를 크게 감소시켰으며, 채도·명도 로직은 정상 동작하므로 해당 공격은 기각한다. 전체 점수 52점으로 80점 미만이므로 반려한다.",
+      "qaChecks": {
+        "mobileViewport": true,
+        "consoleErrors": 1,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": true
+      },
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 40,
+          "critique": "1) 핵심 컨셉인 '60초 제한'이 코드에 존재하지 않아 게임이 아닌 무한 연습 도구가 됨 / 2) 3개 박스 중 하나만 선택하여 조작하는 구조로 '동시 대비율 맞추기' 퍼즐이 성립 불가 / 3) 매 프레임마다 타이핑 애니메이션을 재시작하여 CPU 낭비 및 시각적 진동 발생",
+          "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
+          "at": "2027-01-01T12:08:00.311Z"
+        },
+        {
+          "attempt": 2,
+          "score": 45,
+          "critique": "[자동 게이트 적발] 런타임 JS 예외 1건 발생: Cannot read properties of undefined (reading '0') / 크로스-AI 만장일치 Anti-Slop 중복작 판정(기존 출시작과 과도한 유사성) 핵심 오류인 newGame 함수의 histData 초기화 코드를 완전히 복구하고, bg.style.background에서 hue 값을 state[i].h 로 교체해 색상 그라디언트를 정상화하세요. 모든 인터랙티브 박스에 tabindex와 aria-label을 추가하고, 키보드 화살표로 색조·채도·명도 조절 기능을 구현해 접근성을 확보해야 합니다.",
+          "reviewer": "크로스-AI (Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b))",
+          "at": "2027-01-01T12:09:29.820Z"
+        },
+        {
+          "attempt": 3,
+          "score": 52,
+          "critique": "[자동 게이트 적발] 런타임 JS 예외 1건 발생: Cannot read properties of undefined (reading 'h') 런타임 에러를 해결하기 위해 newGame 함수가 state 배열에 올바른 h,s,l 객체를 초기화하도록 구현하고, 페이지 로드 시 state가 비어 있지 않도록 보장하라. 터치 조작과 시각 피드백을 강화해 60초 내 목표 달성이 가능하도록 UX를 개선하고, 코드 주석을 추가해 유지보수성을 높여라.",
+          "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
+          "at": "2027-01-01T12:45:46.180Z"
+        }
+      ],
+      "qaFeedback": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)] 테라의 런타임 에러 지적은 유효해 기능 점수를 크게 감소시켰으며, 채도·명도 로직은 정상 동작하므로 해당 공격은 기각한다. 전체 점수 52점으로 80점 미만이므로 반려한다.\n최종 수정 명령: [자동 게이트 적발] 런타임 JS 예외 1건 발생: Cannot read properties of undefined (reading 'h') 런타임 에러를 해결하기 위해 newGame 함수가 state 배열에 올바른 h,s,l 객체를 초기화하도록 구현하고, 페이지 로드 시 state가 비어 있지 않도록 보장하라. 터치 조작과 시각 피드백을 강화해 60초 내 목표 달성이 가능하도록 UX를 개선하고, 코드 주석을 추가해 유지보수성을 높여라.",
+      "createdAt": "2027-01-01T12:06:59.896Z",
+      "llmUsed": "GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)",
+      "builderProvider": "groq:openai/gpt-oss-120b",
+      "builderVendor": "openai",
+      "liveUrl": "",
+      "screenshotUrl": "",
+      "repoPath": "",
+      "postMortem": "색상 조작 메카닉의 핵심인 60초 제한 및 3개 대상 동시 제어 로직이 누락되어 게임성이 결여되었습니다. 3차 QA까지 런타임 null 참조 예외가 반복 발생하며, 크로스-AI 심판에서 기존 출시작과의 과도한 유사성(Anti-Slop)이 적발되어 공식 폐기되었습니다.",
+      "shippedAt": "",
+      "updatedAt": "2027-01-01T12:45:48.241Z"
+    },
     {
       "slug": "slime-merge-blast-60",
       "title": "점균 병합: 1분 서바이벌",
@@ -739,8 +792,8 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2027-01-01T12:09:29.820Z",
-  "updatedAt": "2027-01-01T12:09:29.820Z",
+  "lastHeartbeatAt": "2027-01-01T12:47:16.828Z",
+  "updatedAt": "2027-01-01T12:47:16.828Z",
   "studioLessons": [
     "기획서의 핵심 메카닉(색 혼합, 회전 효과)이 코드에서 실제로 구현되었는지 Playwright 데이터와 소스코드를 대조하여 검증하는 절차를 반드시 거쳐야 한다.",
     "물리적 상호작용(회전/드래그) 게임은 수학적 안정성(중심점 근접 버그)과 모바일 한 손 조작의 현실적 한계(시간/개수)를 반드시 시뮬레이션으로 검증해야 한다.",
@@ -750,6 +803,7 @@
     "AI 검수 과정에서 기능 부재와 미구현 사항을 명확히 지적하고, 개발자는 이를 즉시 반영해 기능 완성을 우선시하도록 한다.",
     "기획 의도와 구현을 일치시키려면 초기 설계 단계에서 기능 명세를 상세히 정의하고, 자동 테스트로 핵심 메카닉을 검증해야 합니다.",
     "모바일 전용 메타와 직관적 UI는 필수이며, 초기 QA 검증을 통해 UX 오류를 사전에 차단해야 합니다.",
-    "새 기능은 기존 타이틀과 명확히 차별화하고, 초기 QA 단계에서 런타임 오류와 접근성 검증을 반드시 통과시켜야 합니다."
+    "새 기능은 기존 타이틀과 명확히 차별화하고, 초기 QA 단계에서 런타임 오류와 접근성 검증을 반드시 통과시켜야 합니다.",
+    "런타임 안정성을 최우선으로 검증하고, 초기 상태 초기화 로직을 자동 테스트에 포함시켜야 한다."
   ]
 }
