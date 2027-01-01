@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>궤도 테어링</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+    html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;font-family:sans-serif;touch-action:none}
+    #gameCanvas{display:block;width:100%;height:100%}
+    #ui{
+        position:absolute;top:0;left:0;width:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;box-sizing:border-box
+    }
+    button{
+        min-height:48px;min-width:120px;padding:0 12px;font-size:16px;border:none;border-radius:8px;background:#4a90e2;color:#fff;pointer-events:auto;opacity:0.9
+    }
+    button:active{opacity:0.7}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+    <button id="startBtn">시작</button>
+    <button id="muteBtn">음소거</button>
+</div>
+<script>
+(() => {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const startBtn = document.getElementById('startBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    let width, height, dpr;
+    let lastTime = 0;
+    let stars = [];
+    const STAR_COUNT = 120;
+    const GRAVITY = 0.0008; // arbitrary
+    const PLANET_POS = {x:0, y:0};
+    const PLANET_RADIUS = 40;
+    const TARGET_RADIUS = 80;
+    const PROJECTILE_RADIUS = 8;
+    let projectile = null;
+    let preview = false;
+    let charging = false;
+    let chargeStart = 0;
+    let audioCtx = null;
+    let muted = false;
+    const sounds = {};
+
+    // ---------- 초기화 ----------
+    function resize() {
+        dpr = window.devicePixelRatio || 1;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+        PLANET_POS.x = width / 2;
+        PLANET_POS.y = height / 2;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---------- 별 배경 ----------
+    function initStars() {
+        stars = [];
+        for (let i = 0; i < STAR_COUNT; i++) {
+            stars.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 1.5 + 0.5,
+                twinkle: Math.random() * 0.02 + 0.01
+            });
+        }
+    }
+    initStars();
+
+    function drawStars() {
+        ctx.fillStyle = '#0a0a2a';
+        ctx.fillRect(0,0,width,height);
+        ctx.fillStyle = '#fff';
+        stars.forEach(s => {
+            s.r += (Math.random() - 0.5) * s.twinkle;
+            if (s.r < 0.5) s.r = 0.5;
+            if (s.r > 2) s.r = 2;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+            ctx.fill();
+        });
+    }
+
+    // ---------- 행성 & 목표 ----------
+    function drawPlanet() {
+        // glow
+        const grad = ctx.createRadialGradient(PLANET_POS.x, PLANET_POS.y, PLANET_RADIUS, PLANET_POS.x, PLANET_POS.y, PLANET_RADIUS+30);
+        grad.addColorStop(0, 'rgba(100,50,255,0.6)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(PLANET_POS.x, PLANET_POS.y, PLANET_RADIUS+30, 0, Math.PI*2);
+        ctx.fill();
+
+        // planet
+        ctx.fillStyle = '#6a4bff';
+        ctx.beginPath();
+        ctx.arc(PLANET_POS.x, PLANET_POS.y, PLANET_RADIUS, 0, Math.PI*2);
+        ctx.fill();
+
+        // target orbit
+        ctx.strokeStyle = '#00ffcc';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10,5]);
+        ctx.beginPath();
+        ctx.arc(PLANET_POS.x, PLANET_POS.y, TARGET_RADIUS, 0, Math.PI*2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // ---------- 발사체 ----------
+    function resetProjectile() {
+        projectile = null;
+        preview = false;
+        charging = false;
+    }
+
+    function launchProjectile(angle, speed) {
+        projectile = {
+            x: PLANET_POS.x,
+            y: height - height/3,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            trail: []
+        };
+        playSound('launch');
+    }
+
+    function updateProjectile(dt) {
+        if (!projectile) return;
+        // gravity towards planet
+        const dx = PLANET_POS.x - projectile.x;
+        const dy = PLANET_POS.y - projectile.y;
+        const distSq = dx*dx + dy*dy;
+        const dist = Math.sqrt(distSq);
+        const ax = (dx / dist) * GRAVITY * (PLANET_RADIUS*PLANET_RADIUS) / distSq;
+        const ay = (dy / dist) * GRAVITY * (PLANET_RADIUS*PLANET_RADIUS) / distSq;
+        projectile.vx += ax * dt;
+        projectile.vy += ay * dt;
+        projectile.x += projectile.vx * dt;
+        projectile.y += projectile.vy * dt;
+
+        // trail
+        projectile.trail.push({x:projectile.x, y:projectile.y});
+        if (projectile.trail.length>30) projectile.trail.shift();
+
+        // 성공 판정 (근접 목표 궤도)
+        if (Math.abs(dist - TARGET_RADIUS) < 6) {
+            playSound('success');
+            resetProjectile();
+        }
+
+        // 실패 판정 (바깥으로 탈출 혹은 충돌)
+        if (projectile.x < -50 || projectile.x > width+50 || projectile.y < -50 || projectile.y > height+50) {
+            playSound('fail');
+            resetProjectile();
+        }
+        if (dist < PLANET_RADIUS) {
+            playSound('fail');
+            resetProjectile();
+        }
+    }
+
+    function drawProjectile() {
+        if (!projectile) return;
+        // trail
+        ctx.strokeStyle = 'rgba(0,255,200,0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        projectile.trail.forEach((p,i) => {
+            if (i===0) ctx.moveTo(p.x,p.y);
+            else ctx.lineTo(p.x,p.y);
+        });
+        ctx.stroke();
+
+        // body
+        ctx.fillStyle = '#ff6a00';
+        ctx.beginPath();
+        ctx.arc(projectile.x, projectile.y, PROJECTILE_RADIUS,0,Math.PI*2);
+        ctx.fill();
+    }
+
+    // ---------- 프리뷰 ----------
+    function drawPreview() {
+        if (!preview) return;
+        ctx.strokeStyle = '#ff00ff';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5,5]);
+        ctx.beginPath();
+        ctx.arc(PLANET_POS.x, PLANET_POS.y, TARGET_RADIUS,0,Math.PI*2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // ---------- 입력 ----------
+    function isBottomThird(y) { return y > height*2/3; }
+
+    canvas.addEventListener('pointerdown', e=>{
+        if (!audioCtx) initAudio();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        if (isBottomThird(y)) {
+            chargeStart = performance.now();
+            charging = true;
+        } else if (preview) {
+            // launch from preview
+            const angle = -Math.PI/2; // upward
+            const speed = 0.4;
+            launchProjectile(angle, speed);
+            preview = false;
+        }
+    });
+
+    canvas.addEventListener('pointerup', e=>{
+        const now = performance.now();
+        const pressDuration = now - chargeStart;
+        if (charging) {
+            if (pressDuration < 200) {
+                // short tap -> toggle preview
+                preview = !preview;
+            } else {
+                // long press -> keep projectile fixed (charging state)
+                // For simplicity we just show a placeholder
+                // No extra action needed; projectile will be launched on next tap
+            }
+            charging = false;
+        }
+    });
+
+    // ---------- 사운드 ----------
+    function initAudio() {
+        try {
+            audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+        } catch(e){}
+    }
+
+    function playSound(name) {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        osc.connect(gain).connect(audioCtx.destination);
+        if (name==='launch') {
+            osc.type='square';
+            osc.frequency.setValueAtTime(300, now);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now+0.3);
+        } else if (name==='success') {
+            osc.type='triangle';
+            osc.frequency.setValueAtTime(600, now);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now+0.5);
+        } else if (name==='fail') {
+            osc.type='sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now+0.4);
+        }
+        osc.start(now);
+        osc.stop(now+0.5);
+    }
+
+    muteBtn.addEventListener('click',()=>{ muted=!muted; muteBtn.textContent=muted?'음소거 해제':'음소거'; });
+
+    // ---------- 게임 루프 ----------
+    function loop(timestamp){
+        const dt = (timestamp - lastTime) / 1000; // seconds
+        lastTime = timestamp;
+        drawStars();
+        drawPlanet();
+        if (preview) drawPreview();
+        if (projectile) {
+            updateProjectile(dt);
+            drawProjectile();
+        }
+        requestAnimationFrame(loop);
+    }
+
+    // ---------- 시작 ----------
+    startBtn.addEventListener('click',()=>{
+        startBtn.style.display='none';
+        resetProjectile();
+        requestAnimationFrame(loop);
+    });
+
+    // ---------- 로컬스토리지 (예시) ----------
+    function saveHighScore(score){
+        try{
+            localStorage.setItem('orbitHighScore',score);
+        }catch(e){}
+    }
+    function loadHighScore(){
+        try{
+            return parseInt(localStorage.getItem('orbitHighScore'))||0;
+        }catch(e){return 0;}
+    }
+
+    // 초기 화면 애니메이션 (0.3초 이내 첫 오브젝트)
+    setTimeout(()=>{ if(startBtn.style.display!=='none') startBtn.textContent='시작하기'; },200);
+})();
+</script>
+</body>
+</html>

@@ -2,18 +2,56 @@
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
   "status": "running",
-  "currentStage": "IDLE_READY",
+  "currentStage": "REWORKING",
   "lastDepartment": "game",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "마케터 유나",
-  "llmProviderActive": "크로스-AI (GPT(gpt-oss-120b) × Qwen(qwen3.8-27b) × GPT(gpt-oss-20b))",
-  "cycleCount": 10,
-  "shippedCount": 6,
+  "activeAgent": "리드개발 민수",
+  "llmProviderActive": "크로스-AI (Qwen(qwen3.8-27b) × GPT(gpt-oss-120b) × GPT(gpt-oss-20b))",
+  "cycleCount": 12,
+  "shippedCount": 7,
   "droppedCount": 4,
-  "totalRejections": 19,
-  "lastShippedSlug": "hologram-kiosk-60",
-  "lastShippedTitle": "홀로그램 부스 60초",
-  "activeDraft": null,
+  "totalRejections": 21,
+  "lastShippedSlug": "mosaic-morse-stamp-studio",
+  "lastShippedTitle": "픽셀 모스부호 스탬프 메이커",
+  "activeDraft": {
+    "slug": "orbit-slingshot-30",
+    "title": "궤도 테어링",
+    "tagline": "행성 인력을 이용한 30초 물리 궤도 퍼즐. 발사각도 실패는 곧 궤도 이탈, 무한 루프 속에서 목표에 안착하세요.",
+    "concept": "포물선이 아닌 '궤도'를 그리는 30초 챌린지. 중앙 행성들의 중력장을 활용해 발사체를 목표 궤도(고리)에 정밀 착지시키는 퍼즐. 단순 드래그 발사가 아닌, 시간 차원과 물리 시뮬레이션을 결합한 고난도 전략적 조작이 핵심 차별점이며, 한 번의 실패가 전체 화면을 리셋하는 인페르노 구조를 채택합니다.",
+    "touchControls": "바닥 1/3 영역에서 엄지를 길게 눌러 진동 정지 상태로 발사체를 고정, 짧게 탭하여 현재 궤도 미리보기를 토글한 뒤, 원하는 궤도 각도에서 한 번 더 탭하여 발사. 중간 궤도 수정 불가.",
+    "visualStyle": "진공 우주 특유의 심야 네온 블루·보라 배경, 발사체 궤도는 잔상 트레일, 행성은 펄싱(글로우) 링으로 표현. 궤도 도달 시 광선 분산 이펙트로 시각적 피드백을 제공하며, 캔버스 2D를 사용해 60FPS를 유지합니다.",
+    "soundPlan": "WebAudio API 기반 LFO를 사용해 행성 인력의 깊이에 따라 피치(주파수)가 낮아지는 '중력 웜홀' 앰비언트 사운드, 발사 시 드롭-테일, 목표 궤도 도달 시 화려한 아코디언 코드 불협화음 해소음.",
+    "pmNote": "지훈: 물리 엔진의 안정성과 모바일 터치 입력의 딜레이를 최소화하는 것이 핵심입니다. 30초 제한 시간과 인페르노 구조가 주는 압박감을 유지하면서 조작 시뮬레이션을 철저히 검증해야 합니다.",
+    "cdNote": "소라: '선 그리기+파동' 아류작을 경계하며, 물리적 궤도 예측 논리(Velocity Vector)에 집중했습니다. 행성 배치의 수학적 안정성과 퍼즐이 주는 치정함을 극대화할 수 있는 비주얼로 승부합니다.",
+    "department": "game",
+    "status": "reworking",
+    "stageIndex": 4,
+    "attempt": 2,
+    "maxAttempts": 3,
+    "qaScore": 40,
+    "qaSummary": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)] 테라가 지적한 핵심 조작 로직 부재, 타이머 미구현, 성공 판정 과도한 관대함이 코드에서 확인된다. 민수는 이를 인정했으나 아직 수정되지 않아 기능적 완성도가 낮다. 따라서 80점 미만으로 반려한다.",
+    "qaChecks": {
+      "mobileViewport": true,
+      "consoleErrors": 0,
+      "interactiveCheck": true,
+      "touchFirst": true,
+      "antiSlop": false
+    },
+    "rejectionHistory": [
+      {
+        "attempt": 1,
+        "score": 40,
+        "critique": "현재 버전은 핵심 조작 로직이 미구현되고 30초 타이머와 인페르노 리셋이 없으며, 성공 판정이 과도하게 관대해 게임이 완전하지 않다. 다음 빌드에서는 드래그 입력으로 각도·속도 조절을 구현하고, 30초 카운트다운과 실패 시 화면 리셋 로직을 추가하며, 성공 판정 거리를 3픽셀 이하로 줄여 퍼즐성을 강화해야 한다. 그래도 스타 배경과 사운드 등 시각·음향 요소는 잘 구현돼 있으니 그 부분은 유지하면서 기능 완성을 최우선으로 한다.",
+        "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
+        "at": "2027-01-01T03:57:01.035Z"
+      }
+    ],
+    "qaFeedback": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)] 테라가 지적한 핵심 조작 로직 부재, 타이머 미구현, 성공 판정 과도한 관대함이 코드에서 확인된다. 민수는 이를 인정했으나 아직 수정되지 않아 기능적 완성도가 낮다. 따라서 80점 미만으로 반려한다.\n최종 수정 명령: 현재 버전은 핵심 조작 로직이 미구현되고 30초 타이머와 인페르노 리셋이 없으며, 성공 판정이 과도하게 관대해 게임이 완전하지 않다. 다음 빌드에서는 드래그 입력으로 각도·속도 조절을 구현하고, 30초 카운트다운과 실패 시 화면 리셋 로직을 추가하며, 성공 판정 거리를 3픽셀 이하로 줄여 퍼즐성을 강화해야 한다. 그래도 스타 배경과 사운드 등 시각·음향 요소는 잘 구현돼 있으니 그 부분은 유지하면서 기능 완성을 최우선으로 한다.",
+    "createdAt": "2027-01-01T03:55:57.869Z",
+    "llmUsed": "GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)",
+    "builderProvider": "groq:openai/gpt-oss-120b",
+    "builderVendor": "openai"
+  },
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
@@ -26,11 +64,11 @@
     },
     "utility": {
       "name": "유틸·장난감 팀",
-      "shipped": 3,
+      "shipped": 4,
       "dropped": 2,
-      "avgQaScore": 66,
+      "avgQaScore": 71,
       "warnings": 2,
-      "streak": 0,
+      "streak": 1,
       "rankBadge": "선두 질주"
     }
   },
@@ -40,7 +78,7 @@
       "name": "PM 지훈",
       "role": "총괄 PM",
       "department": "hq",
-      "status": "\"홀로그램 부스 60초\" 기획 승인 (Qwen(qwen3.8-27b))",
+      "status": "\"궤도 테어링\" 기획 승인 (Qwen(qwen3.8-27b))",
       "passRate": 92,
       "warnings": 0,
       "rank": "수석 PM"
@@ -50,7 +88,7 @@
       "name": "CD 소라",
       "role": "크리에이티브 디렉터",
       "department": "hq",
-      "status": "Anti-Slop 통과 컨셉 확정 (홀로그램 부스 60초)",
+      "status": "Anti-Slop 통과 컨셉 확정 (궤도 테어링)",
       "passRate": 88,
       "warnings": 0,
       "rank": "선임 디렉터"
@@ -60,7 +98,7 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"홀로그램 부스 60초\" 1차 빌드 제출 (GPT(gpt-oss-120b))",
+      "status": "\"궤도 테어링\" 심판 최종 수정 명령 반영 착수",
       "passRate": 67,
       "warnings": 4,
       "rank": "리드 개발자"
@@ -70,7 +108,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"홀로그램 부스 60초\" 크로스-AI 85점 통과",
+      "status": "\"궤도 테어링\" 크로스-AI 40점 반려 (1차)",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -80,13 +118,60 @@
       "name": "마케터 유나",
       "role": "그로스 마케터",
       "department": "utility",
-      "status": "\"홀로그램 부스 60초\" 아케이드 등재 및 브리핑 완료",
+      "status": "\"픽셀 모스부호 스탬프 메이커\" 아케이드 등재 및 브리핑 완료",
       "passRate": 95,
       "warnings": 0,
       "rank": "그로스 리드"
     }
   ],
   "projects": [
+    {
+      "slug": "mosaic-morse-stamp-studio",
+      "title": "픽셀 모스부호 스탬프 메이커",
+      "tagline": "픽셀을 찍어 문자를 만들고, 바로 소리의 형태로 바꿀 수 있는 1분 창작 플레이.",
+      "concept": "기존의 선 그리기나 단순 타자가 아님. 사용자가 격자(5x5)에서 픽셀을 선택해 자문(알파벳/숫자)을 완성하면, 완성된 패턴이 즉시 모스부호(Baudot/Morse)로 변환되어 시각적 점선과 청각적 부저음으로 동시에 출력되는 창작/유틸 하이브리드 메카닉입니다.",
+      "touchControls": "5x5 픽셀 격자를 엄지 하나로 탭하여 픽셀을 켜고 끕니다. 완성 후에는 홀드(길게 누르기)로 소리를 내보내고, 좌우 스와이프로 다음 문자 킷이나 결과 화면으로 전환합니다.",
+      "visualStyle": "다크 네온 배경에 레트로 CRT 모니터 느낌을 주는 5x5 픽셀 아트 스타일. 픽셀 선택 시 디지털 매립 이펙트, 모스부호 변환 시 점선(도트)이 파동처럼 흐르는 애니메이션 연출.",
+      "soundPlan": "WebAudio API의 OscillatorNode로 생성하는 전기 부저음(400Hz)을 모스부호의 점(Dot)과 줄(Dash) 길이(0.1s / 0.3s)와 간격에 맞춰 합성하여 출력.",
+      "pmNote": "지훈입니다. 단순 입력이 아닌 '의미 있는 패턴(픽셀) 생성'과 '즉시 변환(모스부호)'의 경험을 결합해 고유한 1분 루프를 만들어 보겠습니다.",
+      "cdNote": "소라입니다. '선 그리기 + 파동' 아류작을 배제하고, '격자 그리기(스탬프) + 점선 변환(모스부호)'이라는 서로 다른 메타포와 조작 방식(탭 vs 드래그)으로 명확히 차별화했습니다.",
+      "department": "utility",
+      "status": "shipped",
+      "stageIndex": 6,
+      "attempt": 2,
+      "maxAttempts": 3,
+      "qaScore": 96,
+      "qaSummary": "[Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b) → 심판 GPT(gpt-oss-20b)] 테라의 공격 중 3번만이 실제 결함으로 인정되며, 나머지는 설계 의도와 구현상 최적화 이슈에 불과하다. 기능, 터치, 시각, 참신성 모두 높은 점수를 기록해 96점을 획득, 출시 승인(PASS).",
+      "qaChecks": {
+        "mobileViewport": true,
+        "consoleErrors": 0,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": true
+      },
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 25,
+          "critique": "전체 5x5 패턴을 지원하도록 MORSE_MAP을 완전 구현하고, 일반 탭 시 바로 변환·출력하도록 로직을 수정하세요. 시각적으로는 그리드에 선택된 패턴을 모스 코드 형태(점·선)로 표시하고, 파티클 효과를 패턴에 맞춰 배치해 사용자 경험을 향상시키세요.",
+          "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
+          "at": "2027-01-01T03:54:16.663Z"
+        }
+      ],
+      "qaFeedback": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)] 테라의 공격이 모두 정당화되며, 기능·UX·시각·신선도에서 심각한 결함이 확인되어 80점 미만으로 반려합니다.\n최종 수정 명령: 전체 5x5 패턴을 지원하도록 MORSE_MAP을 완전 구현하고, 일반 탭 시 바로 변환·출력하도록 로직을 수정하세요. 시각적으로는 그리드에 선택된 패턴을 모스 코드 형태(점·선)로 표시하고, 파티클 효과를 패턴에 맞춰 배치해 사용자 경험을 향상시키세요.",
+      "createdAt": "2027-01-01T03:53:37.326Z",
+      "llmUsed": "Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b) → 심판 GPT(gpt-oss-20b)",
+      "builderProvider": "groq:qwen/qwen3.8-27b",
+      "builderVendor": "qwen",
+      "marketingCopy": "5x5 그리드에 픽셀을 찍기만 하면 소리가 됩니다. 복잡한 논리 없이, 눈앞의 패턴이 즉시 모스 코드로 변환되어 울려 퍼지는 매직. 96점 만점 완성도로, 당신의 손끝에서 탄생하는 1분 창작 플레이를 만나보세요.",
+      "liveUrl": "https://zerowon-arcade.cloud.run/apps/mosaic-morse-stamp-studio/index.html",
+      "screenshotUrl": "https://zerowon-arcade.cloud.run/apps/mosaic-morse-stamp-studio/screenshot.png",
+      "screenshotRel": "apps/mosaic-morse-stamp-studio/screenshot.png",
+      "repoPath": "arcade/apps/mosaic-morse-stamp-studio/index.html",
+      "postMortem": "",
+      "shippedAt": "2027-01-01T03:55:53.982Z",
+      "updatedAt": "2027-01-01T03:55:53.982Z"
+    },
     {
       "slug": "hologram-kiosk-60",
       "title": "홀로그램 부스 60초",
@@ -510,11 +595,14 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2026-12-31T23:33:42.771Z",
-  "updatedAt": "2026-12-31T23:33:42.771Z",
+  "lastHeartbeatAt": "2027-01-01T03:57:01.036Z",
+  "updatedAt": "2027-01-01T03:57:01.036Z",
   "studioLessons": [
     "기획서의 핵심 메카닉(색 혼합, 회전 효과)이 코드에서 실제로 구현되었는지 Playwright 데이터와 소스코드를 대조하여 검증하는 절차를 반드시 거쳐야 한다.",
     "물리적 상호작용(회전/드래그) 게임은 수학적 안정성(중심점 근접 버그)과 모바일 한 손 조작의 현실적 한계(시간/개수)를 반드시 시뮬레이션으로 검증해야 한다.",
-    "게임 메커니즘은 기존 타이틀과 명확히 차별화되는 요소를 중심으로 설계해야 한다."
+    "게임 메커니즘은 기존 타이틀과 명확히 차별화되는 요소를 중심으로 설계해야 한다.",
+    "다음 프로젝트에서는 초기 설계 단계에서 전체 기능 범위와 UX 흐름을 명확히 정의하고, 최소 기능 구현이 아닌 완전한 사용자 경험을 목표로 개발을 진행해야 합니다",
+    "새로운 메카닉을 도입할 때는 기능 완성도와 메모리 관리, 접근성까지 균형 있게 검토해 출시 전 리스크를 최소화하자",
+    "AI 검수 과정에서 기능 부재와 미구현 사항을 명확히 지적하고, 개발자는 이를 즉시 반영해 기능 완성을 우선시하도록 한다."
   ]
 }

@@ -1,7 +1,7 @@
 {
   "studioName": "ZeroWon Studio",
-  "updatedAt": "2026-12-31T23:33:43.867Z",
-  "shippedCount": 6,
+  "updatedAt": "2027-01-01T03:57:02.111Z",
+  "shippedCount": 7,
   "droppedCount": 4,
   "departments": {
     "game": {
@@ -15,15 +15,62 @@
     },
     "utility": {
       "name": "유틸·장난감 팀",
-      "shipped": 3,
+      "shipped": 4,
       "dropped": 2,
-      "avgQaScore": 66,
+      "avgQaScore": 71,
       "warnings": 2,
-      "streak": 0,
+      "streak": 1,
       "rankBadge": "선두 질주"
     }
   },
   "projects": [
+    {
+      "slug": "mosaic-morse-stamp-studio",
+      "title": "픽셀 모스부호 스탬프 메이커",
+      "tagline": "픽셀을 찍어 문자를 만들고, 바로 소리의 형태로 바꿀 수 있는 1분 창작 플레이.",
+      "concept": "기존의 선 그리기나 단순 타자가 아님. 사용자가 격자(5x5)에서 픽셀을 선택해 자문(알파벳/숫자)을 완성하면, 완성된 패턴이 즉시 모스부호(Baudot/Morse)로 변환되어 시각적 점선과 청각적 부저음으로 동시에 출력되는 창작/유틸 하이브리드 메카닉입니다.",
+      "touchControls": "5x5 픽셀 격자를 엄지 하나로 탭하여 픽셀을 켜고 끕니다. 완성 후에는 홀드(길게 누르기)로 소리를 내보내고, 좌우 스와이프로 다음 문자 킷이나 결과 화면으로 전환합니다.",
+      "visualStyle": "다크 네온 배경에 레트로 CRT 모니터 느낌을 주는 5x5 픽셀 아트 스타일. 픽셀 선택 시 디지털 매립 이펙트, 모스부호 변환 시 점선(도트)이 파동처럼 흐르는 애니메이션 연출.",
+      "soundPlan": "WebAudio API의 OscillatorNode로 생성하는 전기 부저음(400Hz)을 모스부호의 점(Dot)과 줄(Dash) 길이(0.1s / 0.3s)와 간격에 맞춰 합성하여 출력.",
+      "pmNote": "지훈입니다. 단순 입력이 아닌 '의미 있는 패턴(픽셀) 생성'과 '즉시 변환(모스부호)'의 경험을 결합해 고유한 1분 루프를 만들어 보겠습니다.",
+      "cdNote": "소라입니다. '선 그리기 + 파동' 아류작을 배제하고, '격자 그리기(스탬프) + 점선 변환(모스부호)'이라는 서로 다른 메타포와 조작 방식(탭 vs 드래그)으로 명확히 차별화했습니다.",
+      "department": "utility",
+      "status": "shipped",
+      "stageIndex": 6,
+      "attempt": 2,
+      "maxAttempts": 3,
+      "qaScore": 96,
+      "qaSummary": "[Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b) → 심판 GPT(gpt-oss-20b)] 테라의 공격 중 3번만이 실제 결함으로 인정되며, 나머지는 설계 의도와 구현상 최적화 이슈에 불과하다. 기능, 터치, 시각, 참신성 모두 높은 점수를 기록해 96점을 획득, 출시 승인(PASS).",
+      "qaChecks": {
+        "mobileViewport": true,
+        "consoleErrors": 0,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": true
+      },
+      "rejectionHistory": [
+        {
+          "attempt": 1,
+          "score": 25,
+          "critique": "전체 5x5 패턴을 지원하도록 MORSE_MAP을 완전 구현하고, 일반 탭 시 바로 변환·출력하도록 로직을 수정하세요. 시각적으로는 그리드에 선택된 패턴을 모스 코드 형태(점·선)로 표시하고, 파티클 효과를 패턴에 맞춰 배치해 사용자 경험을 향상시키세요.",
+          "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
+          "at": "2027-01-01T03:54:16.663Z"
+        }
+      ],
+      "qaFeedback": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)] 테라의 공격이 모두 정당화되며, 기능·UX·시각·신선도에서 심각한 결함이 확인되어 80점 미만으로 반려합니다.\n최종 수정 명령: 전체 5x5 패턴을 지원하도록 MORSE_MAP을 완전 구현하고, 일반 탭 시 바로 변환·출력하도록 로직을 수정하세요. 시각적으로는 그리드에 선택된 패턴을 모스 코드 형태(점·선)로 표시하고, 파티클 효과를 패턴에 맞춰 배치해 사용자 경험을 향상시키세요.",
+      "createdAt": "2027-01-01T03:53:37.326Z",
+      "llmUsed": "Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b) → 심판 GPT(gpt-oss-20b)",
+      "builderProvider": "groq:qwen/qwen3.8-27b",
+      "builderVendor": "qwen",
+      "marketingCopy": "5x5 그리드에 픽셀을 찍기만 하면 소리가 됩니다. 복잡한 논리 없이, 눈앞의 패턴이 즉시 모스 코드로 변환되어 울려 퍼지는 매직. 96점 만점 완성도로, 당신의 손끝에서 탄생하는 1분 창작 플레이를 만나보세요.",
+      "liveUrl": "https://zerowon-arcade.cloud.run/apps/mosaic-morse-stamp-studio/index.html",
+      "screenshotUrl": "https://zerowon-arcade.cloud.run/apps/mosaic-morse-stamp-studio/screenshot.png",
+      "screenshotRel": "apps/mosaic-morse-stamp-studio/screenshot.png",
+      "repoPath": "arcade/apps/mosaic-morse-stamp-studio/index.html",
+      "postMortem": "",
+      "shippedAt": "2027-01-01T03:55:53.982Z",
+      "updatedAt": "2027-01-01T03:55:53.982Z"
+    },
     {
       "slug": "hologram-kiosk-60",
       "title": "홀로그램 부스 60초",
