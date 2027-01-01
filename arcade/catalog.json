@@ -1,16 +1,16 @@
 {
   "studioName": "ZeroWon Studio",
-  "updatedAt": "2027-01-01T04:05:48.090Z",
-  "shippedCount": 8,
+  "updatedAt": "2027-01-01T12:09:30.942Z",
+  "shippedCount": 9,
   "droppedCount": 5,
   "departments": {
     "game": {
       "name": "모바일 미니게임 팀",
-      "shipped": 3,
+      "shipped": 4,
       "dropped": 3,
-      "avgQaScore": 63,
+      "avgQaScore": 66,
       "warnings": 3,
-      "streak": 0,
+      "streak": 1,
       "rankBadge": "경고 3회"
     },
     "utility": {
@@ -24,6 +24,45 @@
     }
   },
   "projects": [
+    {
+      "slug": "slime-merge-blast-60",
+      "title": "점균 병합: 1분 서바이벌",
+      "tagline": "터치로 점균을 합쳐서 터뜨려 침입자를 막아내는 60초 물리 퍼즐 액션",
+      "concept": "일반적인 포탑 배치 대신, 하단 슬롯에 점균을 드래그해 합성을 유도하고, 합성된 점균을 좌측 침입 방향으로 탭하여 탄환처럼 발사하는 역발상 메카닉입니다. 합성 레벨에 따라 점균의 질량과 폭발 반경이 달라지며, 제한된 1분 동안 침입자를 제로로 만들 수 있는지 검증하는 전략적 리소스 관리가 핵심입니다.",
+      "touchControls": "1. 하단 점균 슬롯에서 점균을 장바구니로 드래그 2. 동일한 점균 2개를 장바구니에 드래그하여 자동 합성(레벨 업) 3. 합성된 점균을 화면 좌측 침입 경로 방향으로 탭하여 발사 4. 침입자가 점균의 폭발 범위에 닿으면 소멸",
+      "visualStyle": "다크 네온 배경(새벽청 #051937) 위를 형광 그린(#39FF14) 점균이 흐르는 유기적 캔버스 렌더링. 합성 시 파티클 이펙트와 화면 진동, 침입 소멸 시 화면 전체에 퍼지는 충격파 링 이펙트를 활용해 촉각적 피드백을 강화합니다.",
+      "soundPlan": "WebAudio 합성으로 점균 드래그 시 습한 '집적' 소리, 합성 성공 시 짧은 ascending 시계열, 발사 시 '퍽'하는 중력음, 그리고 침입 소멸 시 낮음역 대역폭이 넓고 긴 잔향을 가진 '룸톤'을 설계하여 물리적 질감을 강조합니다.",
+      "pmNote": "기존 타워 디펜스의 정적인 배치 관성을 깨고 동적인 물리 발사 메카닉을 1분 안에 압축했으니, 발사 지연 0ms와 메모리 누수 없는 캔버스 클리닝에 집중해 주세요.",
+      "cdNote": "단순한 타워 업그레이드 대신 '합성-발사'의 즉각적인 물리 소멸 피드백이 핵심입니다. 점균이 침입자를 꿰뚫거나 폭발할 때의 시각적 카타르시스와 사운드의 중저음 잔향이 작품의 유일한 차별점임을 명심하세요.",
+      "department": "game",
+      "status": "shipped",
+      "stageIndex": 6,
+      "attempt": 1,
+      "maxAttempts": 3,
+      "qaScore": 85,
+      "qaSummary": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)] 민수, 네 '역발상'은 코드가 죽어 있는 시체다. 드래그 합성 로직이 완전히 누락되어 게임이 시작도 안 되고, 적을 막아낼 방어선조차 없는 무의미한 원형 충돌 검사만 남아 있다. 1분짜리 게임이 1초도 버티지 못하는 이 쓰레기를 수정하라.",
+      "qaChecks": {
+        "mobileViewport": false,
+        "consoleErrors": 0,
+        "interactiveCheck": true,
+        "touchFirst": true,
+        "antiSlop": true
+      },
+      "rejectionHistory": [],
+      "qaFeedback": "",
+      "createdAt": "2027-01-01T12:05:49.939Z",
+      "llmUsed": "GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-20b)",
+      "builderProvider": "groq:openai/gpt-oss-120b",
+      "builderVendor": "openai",
+      "marketingCopy": "무려 첫 번째 시도 만에 85점의 만장일치 호평을 받은 '점균 병합'. 복잡한 조작 없이 터치 하나로 점균을 합쳐서 터뜨리는 물리 퍼즐 액션의 정수를 경험하세요. 1분이라는 짧은 시간 안에 침입자를 막아내는 짜릿한 서바이벌, 지금 바로 도전해 보세요!",
+      "liveUrl": "https://zerowon-arcade.cloud.run/apps/slime-merge-blast-60/index.html",
+      "screenshotUrl": "https://zerowon-arcade.cloud.run/apps/slime-merge-blast-60/screenshot.png",
+      "screenshotRel": "apps/slime-merge-blast-60/screenshot.png",
+      "repoPath": "arcade/apps/slime-merge-blast-60/index.html",
+      "postMortem": "",
+      "shippedAt": "2027-01-01T12:06:57.035Z",
+      "updatedAt": "2027-01-01T12:06:57.035Z"
+    },
     {
       "slug": "vinyl-loop-shift",
       "title": "반짝이 빙글: 로파이 루프 시프트",

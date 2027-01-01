@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+<meta charset="UTF-8">
+<title>점균 병합: 1분 서바이벌</title>
+<style>
+    html, body {
+        margin:0; padding:0; overflow:hidden;
+        width:100%; height:100%;
+        background:#051937;
+        touch-action:none;
+        user-select:none;
+        -webkit-tap-highlight-color:transparent;
+        font-family:Arial,Helvetica,sans-serif;
+        color:#39FF14;
+    }
+    #ui {
+        position:absolute; bottom:0; left:0; right:0;
+        height:120px; display:flex; flex-direction:column;
+        align-items:center; justify-content:center;
+        pointer-events:none;
+    }
+    .slot, .basket {
+        display:flex; gap:8px; pointer-events:auto;
+    }
+    .slot .cell, .basket .cell {
+        width:56px; height:56px; min-height:48px;
+        border:2px solid #39FF14;
+        border-radius:8px;
+        display:flex; align-items:center; justify-content:center;
+        background:#0a1b2c;
+        position:relative;
+        touch-action:none;
+    }
+    .cell.dragging {
+        opacity:0.6;
+    }
+    #timer, #score {
+        position:absolute; top:8px; font-size:20px; text-shadow:0 0 4px #39FF14;
+    }
+    #timer { left:8px; }
+    #score { right:8px; }
+    #muteBtn {
+        position:absolute; top:8px; left:50%; transform:translateX(-50%);
+        min-height:48px; padding:0 12px; border:2px solid #39FF14;
+        background:#0a1b2c; color:#39FF14; border-radius:8px;
+        font-size:16px; cursor:pointer;
+    }
+    #overlay {
+        position:absolute; inset:0; background:rgba(0,0,0,0.8);
+        display:flex; align-items:center; justify-content:center;
+        flex-direction:column; color:#39FF14; font-size:24px;
+        visibility:hidden;
+    }
+    #overlay button {
+        margin-top:20px; min-height:48px; padding:0 20px;
+        border:2px solid #39FF14; background:#0a1b2c; color:#39FF14;
+        border-radius:8px; cursor:pointer; font-size:18px;
+    }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="ui">
+    <div class="slot" id="slotArea">
+        <div class="cell" data-level="1"></div>
+        <div class="cell" data-level="1"></div>
+        <div class="cell" data-level="2"></div>
+        <div class="cell" data-level="2"></div>
+    </div>
+    <div class="basket" id="basketArea"></div>
+</div>
+
+<div id="timer">시간: 60</div>
+<div id="score">점수: 0</div>
+<button id="muteBtn">음소거</button>
+
+<div id="overlay">
+    <div id="resultText"></div>
+    <button id="restartBtn">다시 시작</button>
+</div>
+
+<script>
+(() => {
+    // ---------- 기본 설정 ----------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const resize = () => {
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        canvas.style.width = window.innerWidth + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+        ctx.scale(dpr, dpr);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    // ---------- 오디오 ----------
+    let audioCtx = null;
+    let masterGain = null;
+    let muted = false;
+    const unlockAudio = () => {
+        if (audioCtx) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 1;
+        masterGain.connect(audioCtx.destination);
+    };
+    const playTone = (freq, dur = 0.1, type = 'sine') => {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(masterGain);
+        gain.gain.setValueAtTime(0, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + dur);
+    };
+    document.getElementById('muteBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (!audioCtx) unlockAudio();
+        muted = !muted;
+        masterGain.gain.value = muted ? 0 : 1;
+        e.target.textContent = muted ? '음소거 해제' : '음소거';
+    });
+
+    // ---------- 게임 변수 ----------
+    const slotArea = document.getElementById('slotArea');
+    const basketArea = document.getElementById('basketArea');
+    const timerEl = document.getElementById('timer');
+    const scoreEl = document.getElementById('score');
+    const overlay = document.getElementById('overlay');
+    const resultText = document.getElementById('resultText');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let timeLeft = 60;
+    let score = 0;
+    let gameRunning = false;
+    let lastTime = 0;
+    const enemies = [];
+    const projectiles = [];
+    const particles = [];
+    const basket = [];
+
+    // ---------- 유틸 ----------
+    const rand = (min, max) => Math.random() * (max - min) + min;
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    // ---------- 엔티티 ----------
+    class Bacteria {
+        constructor(level) {
+            this.level = level;
+            this.radius = 12 + level * 4;
+            this.color = `hsl(${120 - level * 20},100%,70%)`;
+        }
+        draw(x, y) {
+            ctx.beginPath();
+            ctx.arc(x, y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+        }
+    }
+    class Enemy {
+        constructor() {
+            this.x = -20;
+            this.y = rand(80, canvas.height / dpr - 80);
+            this.speed = rand(80, 130);
+            this.radius = 16;
+            this.color = '#FF5555';
+        }
+        update(dt) {
+            this.x += this.speed * dt;
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+        }
+    }
+    class Projectile {
+        constructor(x, y, level) {
+            this.x = x;
+            this.y = y;
+            this.speed = 300;
+            this.level = level;
+            this.radius = 8 + level * 3;
+            this.color = `hsl(${120 - level * 20},100%,50%)`;
+        }
+        update(dt) {
+            this.x += this.speed * dt;
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+        }
+    }
+    class Particle {
+        constructor(x, y, color) {
+            this.x = x;
+            this.y = y;
+            this.vx = rand(-100, 100);
+            this.vy = rand(-100, 100);
+            this.life = rand(0.3, 0.6);
+            this.radius = rand(2, 4);
+            this.color = color;
+        }
+        update(dt) {
+            this.life -= dt;
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+        }
+        draw() {
+            ctx.globalAlpha = Math.max(this.life, 0);
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    // ---------- 드래그 ----------
+    let dragItem = null;
+    let dragClone = null;
+    const createClone = (cell) => {
+        const rect = cell.getBoundingClientRect();
+        const clone = document.createElement('div');
+        clone.style.position = 'fixed';
+        clone.style.left = rect.left + 'px';
+        clone.style.top = rect.top + 'px';
+        clone.style.width = rect.width + 'px';
+        clone.style.height = rect.height + 'px';
+        clone.style.border = '2px solid #39FF14';
+        clone.style.borderRadius = '8px';
+        clone.style.background = '#0a1b2c';
+        clone.style.pointerEvents = 'none';
+        clone.classList.add('dragging');
+        document.body.appendChild(clone);
+        return clone;
+    };
+    slotArea.addEventListener('pointerdown', e => {
+        if (e.target.classList.contains('cell')) {
+            unlockAudio();
+            dragItem = e.target;
+            dragClone = createClone(dragItem);
+            dragClone.style.touchAction = 'none';
+            const move = ev => {
+                dragClone.style.left = ev.clientX - dragClone.offsetWidth / 2 + 'px';
+                dragClone.style.top = ev.clientY - dragClone.offsetHeight / 2 + 'px';
+            };
+            const up = ev => {
+                document.removeEventListener('pointermove', move);
+                document.removeEventListener('pointerup', up);
+                const basketRect = basketArea.getBoundingClientRect();
+                if (ev.clientX >= basketRect.left && ev.clientX <= basketRect.right &&
+                    ev.clientY >= basketRect.top && ev.clientY <= basketRect.bottom) {
+                    // drop into basket
+                    const level = parseInt(dragItem.dataset.level,10);
+                    basket.push(new Bacteria(level));
+                    playTone(200 + level * 50, 0.08);
+                    checkCombine();
+                    renderBasket();
+                }
+                dragClone.remove();
+                dragItem = null;
+                dragClone = null;
+            };
+            document.addEventListener('pointermove', move);
+            document.addEventListener('pointerup', up);
+        }
+    });
+
+    const checkCombine = () => {
+        const counts = {};
+        basket.forEach(b => counts[b.level] = (counts[b.level]||0)+1);
+        for (let lvl in counts) {
+            while (counts[lvl] >= 2) {
+                // remove two
+                let removed = 0;
+                for (let i = basket.length-1; i>=0 && removed<2; i--) {
+                    if (basket[i].level == lvl) {
+                        basket.splice(i,1);
+                        removed++;
+                    }
+                }
+                // add higher level
+                basket.push(new Bacteria(parseInt(lvl,10)+1));
+                playTone(300 + lvl*30, 0.12);
+                counts[lvl] -=2;
+                counts[parseInt(lvl,10)+1] = (counts[parseInt(lvl,10)+1]||0)+1;
+            }
+        }
+    };
+
+    const renderBasket = () => {
+        basketArea.innerHTML = '';
+        basket.forEach((b, idx) => {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.idx = idx;
+            cell.style.background = b.color;
+            cell.style.border = '2px solid #39FF14';
+            cell.style.borderRadius = '50%';
+            cell.style.width = (b.radius*2)+'px';
+            cell.style.height = (b.radius*2)+'px';
+            basketArea.appendChild(cell);
+        });
+    };
+
+    // ---------- 발사 ----------
+    basketArea.addEventListener('pointerdown', e => {
+        if (e.target.classList.contains('cell')) {
+            const idx = parseInt(e.target.dataset.idx,10);
+            const bact = basket[idx];
+            if (!bact) return;
+            const rect = basketArea.getBoundingClientRect();
+            const x = rect.left + e.offsetX;
+            const y = rect.top + e.offsetY;
+            projectiles.push(new Projectile(x, y, bact.level));
+            basket.splice(idx,1);
+            renderBasket();
+            playTone(500 + bact.level*40, 0.07, 'square');
+        }
+    });
+
+    // ---------- 게임 루프 ----------
+    const spawnEnemy = () => {
+        enemies.push(new Enemy());
+    };
+    const update = (dt) => {
+        // enemies
+        enemies.forEach(e => e.update(dt));
+        // projectiles
+        projectiles.forEach(p => p.update(dt));
+        // particles
+        particles.forEach(p => p.update(dt));
+        // collision
+        for (let i = projectiles.length-1; i>=0; i--) {
+            const p = projectiles[i];
+            for (let j = enemies.length-1; j>=0; j--) {
+                const e = enemies[j];
+                if (distance(p, e) < p.radius + e.radius) {
+                    // hit
+                    score += 10;
+                    scoreEl.textContent = `점수: ${score}`;
+                    // explosion particles
+                    for (let k=0;k<20;k++) particles.push(new Particle(e.x, e.y, '#39FF14'));
+                    playTone(200,0.2,'triangle');
+                    enemies.splice(j,1);
+                    projectiles.splice(i,1);
+                    break;
+                }
+            }
+        }
+        // remove off-screen
+        enemies.filter(e=>e.x - e.radius < canvas.width/dpr);
+        projectiles.filter(p=>p.x - p.radius < canvas.width/dpr);
+        particles.filter(p=>p.life>0);
+    };
+    const draw = () => {
+        ctx.clearRect(0,0,canvas.width/dpr,canvas.height/dpr);
+        // background grid
+        ctx.fillStyle = '#051937';
+        ctx.fillRect(0,0,canvas.width/dpr,canvas.height/dpr);
+        // draw entities
+        enemies.forEach(e=>e.draw());
+        projectiles.forEach(p=>p.draw());
+        particles.forEach(p=>p.draw());
+    };
+    const loop = (timestamp) => {
+        if (!lastTime) lastTime = timestamp;
+        const dt = (timestamp - lastTime) / 1000;
+        lastTime = timestamp;
+        if (gameRunning) {
+            update(dt);
+            draw();
+            requestAnimationFrame(loop);
+        }
+    };
+    const startGame = () => {
+        // reset
+        timeLeft = 60;
+        score = 0;
+        scoreEl.textContent = `점수: ${score}`;
+        timerEl.textContent = `시간: ${timeLeft}`;
+        enemies.length = 0;
+        projectiles.length = 0;
+        particles.length = 0;
+        basket.length = 0;
+        renderBasket();
+        overlay.style.visibility = 'hidden';
+        gameRunning = true;
+        lastTime = 0;
+        requestAnimationFrame(loop);
+        // timer
+        const timerId = setInterval(()=>{
+            timeLeft--;
+            timerEl.textContent = `시간: ${timeLeft}`;
+            if (timeLeft<=0) {
+                clearInterval(timerId);
+                endGame();
+            }
+        },1000);
+        // enemy spawn
+        const spawnId = setInterval(()=>{
+            if (!gameRunning) { clearInterval(spawnId); return; }
+            spawnEnemy();
+        },800);
+    };
+    const endGame = () => {
+        gameRunning = false;
+        resultText.textContent = `게임 종료! 최종 점수: ${score}`;
+        overlay.style.visibility = 'visible';
+        // save highscore
+        try{
+            const hs = localStorage.getItem('highscore')||0;
+            if (score>hs) localStorage.setItem('highscore',score);
+        }catch(e){}
+    };
+    restartBtn.addEventListener('pointerdown', e=>{
+        e.preventDefault();
+        startGame();
+    });
+
+    // ---------- 초기 시작 ----------
+    // 첫 화면에 바로 시작 버튼
+    resultText.textContent = '점균 병합: 1분 서바이벌';
+    const startBtn = document.createElement('button');
+    startBtn.textContent = '시작';
+    startBtn.style.minHeight = '48px';
+    startBtn.style.padding = '0 20px';
+    startBtn.style.border = '2px solid #39FF14';
+    startBtn.style.background = '#0a1b2c';
+    startBtn.style.color = '#39FF14';
+    startBtn.style.borderRadius = '8px';
+    startBtn.style.fontSize = '20px';
+    startBtn.style.cursor = 'pointer';
+    startBtn.addEventListener('pointerdown', e=>{
+        e.preventDefault();
+        startGame();
+    });
+    overlay.appendChild(startBtn);
+    overlay.style.visibility = 'visible';
+})();
+</script>
+
+<a id="zw-standalone-back" href="../../index.html" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(56,189,248,0.45);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);">← 아케이드</a>
+<script>(function(){try{if(window.self===window.top){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+</body>
+</html>
