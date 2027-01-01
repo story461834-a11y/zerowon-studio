@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none';">
+<meta charset="utf-8">
+<title>베이컨 픽셀 암호</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0A0C'/%3E%3Crect x='12' y='12' width='12' height='12' fill='%238FD3F7'/%3E%3Crect x='26' y='12' width='12' height='12' fill='%23B79CE0'/%3E%3Crect x='40' y='12' width='12' height='12' fill='%238FE0B0'/%3E%3Crect x='12' y='26' width='12' height='12' fill='%23F7C58F'/%3E%3Crect x='26' y='26' width='12' height='12' fill='%238FD3F7'/%3E%3Crect x='40' y='26' width='12' height='12' fill='%23B79CE0'/%3E%3Crect x='12' y='40' width='12' height='12' fill='%238FE0B0'/%3E%3Crect x='26' y='40' width='12' height='12' fill='%23F7C58F'/%3E%3Crect x='40' y='40' width='12' height='12' fill='%238FD3F7'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0A0A0C; --panel:#161619; --glass:#1C1C21;
+  --ink:#F2F4F8; --dim:#9AA0AE; --line:rgba(255,255,255,.08);
+  --sky:#8FD3F7; --mint:#8FE0B0; --lav:#B79CE0; --gold:#F7C58F;
+  --shadow:0 14px 40px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none;min-height:44px;}
+button:focus{outline:2px solid var(--sky);outline-offset:2px;}
+#app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;
+padding:calc(env(safe-area-inset-top)+10px) 14px calc(env(safe-area-inset-bottom)+12px);
+overflow:hidden;}
+/* ---------- HUD ---------- */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;}
+.brand{display:flex;align-items:center;gap:11px;min-width:0;}
+.logo{width:42px;height:42px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));}
+.brand .title{font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.05;word-break:keep-all;}
+.brand .subtitle{font-size:10.5px;color:var(--dim);letter-spacing:.16em;margin-top:2px;}
+.pill{display:flex;flex-direction:column;align-items:flex-end;padding:6px 12px;border-radius:14px;
+background:rgba(255,255,255,.05);border:1px solid var(--line);backdrop-filter:blur(14px);
+-webkit-backdrop-filter:blur(14px);min-width:74px;}
+.pill .lab{font-size:9px;letter-spacing:.18em;color:var(--dim);}
+.pill .val{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em;}
+/* ---------- START SCREEN ---------- */
+#startScreen{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;
+align-items:center;justify-content:center;gap:24px;z-index:2;}
+#startScreen h1{font-size:28px;font-weight:800;color:var(--sky);margin:0;}
+#startScreen p{font-size:14px;color:var(--dim);margin:0;text-align:center;max-width:260px;}
+#startBtn{padding:12px 24px;background:rgba(255,255,255,.12);border:1px solid var(--line);
+border-radius:28px;color:var(--ink);font-size:16px;font-weight:600;
+backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .1s;}
+#startBtn:active{transform:scale(.96);}
+#bgAnim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,
+var(--sky) 0%,var(--mint) 33%,var(--lav) 66%,var(--gold) 100%);
+background-size:400% 400%;animation:bgMove 12s linear infinite;opacity:.12;z-index:1;}
+@keyframes bgMove{
+ 0%{background-position:0% 50%}
+ 50%{background-position:100% 50%}
+ 100%{background-position:0% 50%}
+}
+/* ---------- GRID ---------- */
+#gridContainer{flex:1;display:flex;align-items:center;justify-content:center;position:relative;}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);
+gap:6px;width:260px;height:260px;touch-action:none;transform-origin:center;}
+.cell{width:100%;height:100%;background:var(--panel);border-radius:6px;
+border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+font-size:0;cursor:pointer;user-select:none;transition:transform .08s;}
+.cell.on{background:var(--sky);}
+.cell.locked{border-color:var(--gold);}
+@keyframes pulse{
+ 0%{transform:scale(1);}
+ 50%{transform:scale(1.12);}
+ 100%{transform:scale(1);}
+}
+.cell.on{animation:pulse .3s ease-out;}
+/* ---------- OVERLAYS ---------- */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;
+justify-content:center;z-index:3;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+#resultOverlay{flex-direction:column;gap:16px;padding:24px;max-width:280px;
+background:var(--glass);border:1px solid var(--line);border-radius:20px;}
+#resultOverlay .badge{font-size:48px;letter-spacing:.1em;}
+#resultOverlay .msg{font-size:16px;color:var(--ink);text-align:center;}
+#restartBtn{padding:10px 20px;background:rgba(255,255,255,.12);border:1px solid var(--line);
+border-radius:20px;color:var(--ink);font-size:15px;font-weight:600;
+backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+#restartBtn:active{transform:scale(.96);}
+
+/* ---------- PARTICLE CANVAS ---------- */
+#fxCanvas{position:absolute;inset:0;pointer-events:none;z-index:4;}
+/* ---------- MUTE BUTTON ---------- */
+#muteBtn{font-size:20px;}
+
+/* ---------- RESPONSIVE ---------- */
+@media (orientation:portrait){
+  #grid{width:80vw;height:80vw;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- HUD -->
+  <div class="hud">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0A0A0C"/><rect x="12" y="12" width="12" height="12" fill="#8FD3F7"/><rect x="26" y="12" width="12" height="12" fill="#B79CE0"/><rect x="40" y="12" width="12" height="12" fill="#8FE0B0"/><rect x="12" y="26" width="12" height="12" fill="#F7C58F"/><rect x="26" y="26" width="12" height="12" fill="#8FD3F7"/><rect x="40" y="26" width="12" height="12" fill="#B79CE0"/><rect x="12" y="40" width="12" height="12" fill="#8FE0B0"/><rect x="26" y="40" width="12" height="12" fill="#F7C58F"/><rect x="40" y="40" width="12" height="12" fill="#8FD3F7"/></svg>
+      <div>
+        <div class="title">베이컨 픽셀 암호</div>
+        <div class="subtitle">5×5 픽셀을 채워 비밀 메시지를 만들자</div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="pill"><div class="lab">BEST</div><div class="val" id="bestScore">0</div></div>
+      <button id="muteBtn" aria-label="음소거 토글">🔊</button>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="bgAnim"></div>
+  <div id="startScreen">
+    <h1>베이컨 픽셀 암호</h1>
+    <p>한 손 탭으로 픽셀을 토글하고 25칸을 모두 채우면<br>베이컨 암호가 알파벳과 멜로디로 변환됩니다.</p>
+    <button id="startBtn">시작하기</button>
+  </div>
+
+  <!-- GAME AREA -->
+  <div id="gridContainer" hidden>
+    <canvas id="fxCanvas"></canvas>
+    <div id="grid"></div>
+  </div>
+
+  <!-- RESULT OVERLAY -->
+  <div id="resultOverlay" class="overlay" hidden>
+    <div class="badge" id="gradeBadge">C</div>
+    <div class="msg" id="resMsg">A</div>
+    <button id="restartBtn">다시 시작</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* ---------- CONSTANTS ---------- */
+  const SIZE = 5;
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const TAP_MAX_DELAY = 300; // ms for double‑tap
+  const LONG_PRESS = 600; // ms
+  const SWIPE_THRESHOLD = 30; // px
+
+  /* ---------- STATE ---------- */
+  const state = {
+    grid: [],               // 2‑D array of 0/1
+    fillCount: 0,
+    bestScore: 0,
+    score: 0,
+    muted: false,
+    rotation: 0,            // 0,90,180,270
+    lastTap: 0,
+    lastTapCell: null,
+    pointerId: null,
+    downX: 0,
+    downY: 0,
+    downTime: 0,
+    moved: false,
+    longTimer: null,
+    audioCtx: null,
+    masterGain: null,
+    noiseBuffer: null
+  };
+
+  /* ---------- ELEMENTS ---------- */
+  const startScreen = document.getElementById('startScreen');
+  const startBtn = document.getElementById('startBtn');
+  const gridContainer = document.getElementById('gridContainer');
+  const gridEl = document.getElementById('grid');
+  const bestScoreEl = document.getElementById('bestScore');
+  const muteBtn = document.getElementById('muteBtn');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const gradeBadge = document.getElementById('gradeBadge');
+  const resMsg = document.getElementById('resMsg');
+  const restartBtn = document.getElementById('restartBtn');
+  const fxCanvas = document.getElementById('fxCanvas');
+  const ctx = fxCanvas.getContext('2d');
+
+  /* ---------- UTILITIES ---------- */
+  function safeParseInt(v) { const n = parseInt(v,10); return isNaN(n)?0:n; }
+  function clamp(v,min,max){return v<min?min:(v>max?max:v);}
+  function resizeCanvas(){
+    const dpr = window.devicePixelRatio||1;
+    fxCanvas.width = gridContainer.clientWidth*dpr;
+    fxCanvas.height = gridContainer.clientHeight*dpr;
+    ctx.scale(dpr,dpr);
+  }
+  window.addEventListener('resize',resizeCanvas);
+  resizeCanvas();
+
+  /* ---------- STORAGE ---------- */
+  function loadBest(){
+    try{ state.bestScore = safeParseInt(localStorage.getItem('baconBest')); }
+    catch(e){ state.bestScore = 0; }
+    bestScoreEl.textContent = state.bestScore;
+  }
+  function saveBest(){
+    try{ localStorage.setItem('baconBest',String(state.bestScore)); }catch(e){}
+  }
+
+  /* ---------- AUDIO ---------- */
+  function initAudio(){
+    if(state.audioCtx) return;
+    const AC = window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    state.audioCtx = new AC();
+    state.masterGain = state.audioCtx.createGain();
+    state.masterGain.gain.value = state.muted?0:0.9;
+    state.masterGain.connect(state.audioCtx.destination);
+    // noise for click
+    const len = Math.floor(state.audioCtx.sampleRate*0.5);
+    state.noiseBuffer = state.audioCtx.createBuffer(1,len,state.audioCtx.sampleRate);
+    const data = state.noiseBuffer.getChannelData(0);
+    for(let i=0;i<len;i++) data[i]=Math.random()*2-1;
+  }
+  function resumeAudio(){ if(state.audioCtx && state.audioCtx.state==='suspended') state.audioCtx.resume(); }
+  function setMute(m){
+    state.muted=m;
+    if(state.masterGain) state.masterGain.gain.setTargetAtTime(m?0:0.9,state.audioCtx.currentTime,0.02);
+    muteBtn.textContent=m?'🔇':'🔊';
+  }
+  function playTone(freq,dur,vol=0.2,when=0){
+    if(!state.audioCtx||state.muted) return;
+    const t = state.audioCtx.currentTime+when;
+    const osc = state.audioCtx.createOscillator();
+    const gain = state.audioCtx.createGain();
+    osc.type='sine';
+    osc.frequency.value=freq;
+    gain.gain.setValueAtTime(0.0001,t);
+    gain.gain.exponentialRampToValueAtTime(vol,t+0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.connect(gain);
+    gain.connect(state.masterGain);
+    osc.start(t);
+    osc.stop(t+dur+0.02);
+  }
+  function playClick(on){
+    if(!state.audioCtx||state.muted) return;
+    const t=state.audioCtx.currentTime;
+    const osc=state.audioCtx.createOscillator();
+    const gain=state.audioCtx.createGain();
+    osc.type='triangle';
+    osc.frequency.setValueAtTime(on?660:440,t);
+    osc.frequency.exponentialRampToValueAtTime(on?880:330,t+0.05);
+    gain.gain.setValueAtTime(0.0001,t);
+    gain.gain.exponentialRampToValueAtTime(0.16,t+0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+    osc.connect(gain);
+    gain.connect(state.masterGain);
+    osc.start(t);
+    osc.stop(t+0.1);
+    if(on){
+      const n=state.audioCtx.createBufferSource();
+      n.buffer=state.noiseBuffer;
+      const ng=state.audioCtx.createGain();
+      const bp=state.audioCtx.createBiquadFilter();
+      bp.type='bandpass';
+      bp.frequency.value=1800;
+      bp.Q.value=1.2;
+      ng.gain.setValueAtTime(0.08,t);
+      ng.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+      n.connect(bp);
+      bp.connect(ng);
+      ng.connect(state.masterGain);
+      n.start(t);
+      n.stop(t+0.06);
+    }
+  }
+  function playLetter(ch){
+    const idx=LETTERS.indexOf(ch);
+    const base=261.63; // C4
+    const freq=base*Math.pow(2,idx/12);
+    playTone(freq,0.18,0.25);
+  }
+  function playMessage(msg){
+    if(!msg) return;
+    let offset=0;
+    for(const ch of msg){
+      playLetter(ch);
+      offset+=0.22;
+    }
+  }
+
+  /* ---------- GRID ---------- */
+  function initGrid(){
+    gridEl.innerHTML='';
+    state.grid=[];
+    for(let y=0;y<SIZE;y++){
+      const row=[];
+      for(let x=0;x<SIZE;x++){
+        const cell=document.createElement('div');
+        cell.className='cell';
+        cell.dataset.x=x;
+        cell.dataset.y=y;
+        cell.addEventListener('pointerdown',onCellDown);
+        cell.addEventListener('pointerup',onCellUp);
+        cell.addEventListener('pointercancel',onCellCancel);
+        gridEl.appendChild(cell);
+        row.push(0);
+      }
+      state.grid.push(row);
+    }
+    state.fillCount=0;
+    state.rotation=0;
+    gridEl.style.transform='rotate(0deg)';
+  }
+  function toggleCell(x,y){
+    const cell=gridEl.children[y*SIZE+x];
+    const cur=state.grid[y][x];
+    const newVal=cur?0:1;
+    state.grid[y][x]=newVal;
+    if(newVal){ cell.classList.add('on'); state.fillCount++; }
+    else{ cell.classList.remove('on'); state.fillCount--; }
+    playClick(newVal);
+    if(state.fillCount===SIZE*SIZE){
+      setTimeout(convertAndPlay,200);
+    }
+  }
+
+  /* ---------- INPUT HANDLERS ---------- */
+  function onCellDown(e){
+    if(state.pointerId!==null) return;
+    state.pointerId=e.pointerId;
+    state.downX=e.clientX;
+    state.downY=e.clientY;
+    state.downTime=Date.now();
+    state.moved=false;
+    state.longTimer=setTimeout(()=>{ longPress(e); },LONG_PRESS);
+  }
+  function onCellUp(e){
+    if(e.pointerId!==state.pointerId) return;
+    clearTimeout(state.longTimer);
+    const elapsed=Date.now()-state.downTime;
+    const dx=e.clientX-state.downX;
+    const dy=e.clientY-state.downY;
+    if(Math.abs(dx)>SWIPE_THRESHOLD && Math.abs(dx)>Math.abs(dy)){
+      // swipe → rotate
+      rotateGrid(dx>0?90:-90);
+    }else if(!state.moved && elapsed<LONG_PRESS){
+      // tap
+      const x=+e.target.dataset.x;
+      const y=+e.target.dataset.y;
+      const now=Date.now();
+      if(state.lastTapCell && state.lastTapCell.x===x && state.lastTapCell.y===y && now-state.lastTap< TAP_MAX_DELAY){
+        // double‑tap → lock row (visual only)
+        lockRow(y);
+        state.lastTap=0;
+        state.lastTapCell=null;
+      }else{
+        toggleCell(x,y);
+        state.lastTap=now;
+        state.lastTapCell={x,y};
+      }
+    }
+    state.pointerId=null;
+  }
+  function onCellCancel(e){
+    if(e.pointerId===state.pointerId){
+      clearTimeout(state.longTimer);
+      state.pointerId=null;
+    }
+  }
+  function longPress(e){
+    // long press anywhere on grid triggers conversion
+    convertAndPlay();
+  }
+  function lockRow(row){
+    // visual lock effect
+    for(let x=0;x<SIZE;x++){
+      const cell=gridEl.children[row*SIZE+x];
+      cell.classList.toggle('locked');
+    }
+    playTone(523.25,0.12,0.2);
+  }
+  function rotateGrid(deltaDeg){
+    state.rotation=(state.rotation+deltaDeg+360)%360;
+    gridEl.style.transform=`rotate(${state.rotation}deg)`;
+    playRotate();
+  }
+  function playRotate(){
+    if(!state.audioCtx||state.muted) return;
+    const t=state.audioCtx.currentTime;
+    const osc=state.audioCtx.createOscillator();
+    const gain=state.audioCtx.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(300,t);
+    osc.frequency.exponentialRampToValueAtTime(720,t+0.18);
+    gain.gain.setValueAtTime(0.0001,t);
+    gain.gain.exponentialRampToValueAtTime(0.13,t+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
+    osc.connect(gain);
+    gain.connect(state.masterGain);
+    osc.start(t);
+    osc.stop(t+0.26);
+  }
+
+  /* ---------- CONVERSION ---------- */
+  function bitsToLetter(bits){
+    const val=parseInt(bits,2);
+    if(val<0||val>=26) return '?';
+    return LETTERS[val];
+  }
+  function convertAndPlay(){
+    // read row‑major bits
+    let msg='';
+    for(let i=0;i<SIZE*SIZE;i+=5){
+      let bits='';
+      for(let b=0;b<5;b++){
+        const idx=i+b;
+        const y=Math.floor(idx/SIZE);
+        const x=idx%SIZE;
+        bits+=state.grid[y][x];
+      }
+      msg+=bitsToLetter(bits);
+    }
+    state.score++;
+    if(state.score>state.bestScore){ state.bestScore=state.score; bestScoreEl.textContent=state.bestScore; saveBest(); }
+    showResult(msg);
+    playMessage(msg);
+    spawnBurst();
+  }
+  function showResult(msg){
+    const len=msg.length;
+    let grade='C';
+    if(len>=15) grade='S';
+    else if(len>=10) grade='A';
+    else if(len>=5) grade='B';
+    gradeBadge.textContent=grade;
+    resMsg.textContent=msg;
+    resultOverlay.hidden=false;
+  }
+
+  /* ---------- PARTICLE FX ---------- */
+  const particles=[];
+  function spawnBurst(){
+    const rect=gridEl.getBoundingClientRect();
+    const cx=rect.left+rect.width/2;
+    const cy=rect.top+rect.height/2;
+    for(let i=0;i<30;i++){
+      const angle=Math.random()*Math.PI*2;
+      const speed=2+Math.random()*2;
+      particles.push({
+        x:cx, y:cy,
+        vx:Math.cos(angle)*speed,
+        vy:Math.sin(angle)*speed,
+        life:60,
+        size:2+Math.random()*2,
+        color:`hsl(${Math.random()*360},80%,70%)`
+      });
+    }
+  }
+  function renderFX(){
+    ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];
+      p.x+=p.vx;
+      p.y+=p.vy;
+      p.life--;
+      ctx.fillStyle=p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size,0,Math.PI*2);
+      ctx.fill();
+      if(p.life<=0) particles.splice(i,1);
+    }
+    requestAnimationFrame(renderFX);
+  }
+  renderFX();
+
+  /* ---------- UI FLOW ---------- */
+  startBtn.addEventListener('click',()=>{
+    startScreen.hidden=true;
+    gridContainer.hidden=false;
+    initAudio();
+    initGrid();
+    loadBest();
+    // unlock audio on first user interaction
+    resumeAudio();
+  });
+  muteBtn.addEventListener('click',()=>{ setMute(!state.muted); });
+  restartBtn.addEventListener('click',()=>{
+    resultOverlay.hidden=true;
+    initGrid();
+    state.score=0;
+  });
+
+  // Prevent accidental scrolling / overscroll
+  document.body.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+})();
+</script>
+
+<a id="zw-standalone-back" href="../../index.html" style="position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;z-index:2147483647;display:none;align-items:center;gap:4px;min-height:36px;padding:6px 12px;border-radius:999px;background:rgba(22,22,25,0.88);color:#f5f5f7;border:1px solid rgba(255,255,255,0.14);font:700 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;backdrop-filter:blur(16px);box-shadow:0 6px 18px rgba(0,0,0,0.45);">← 스토어</a>
+<script>(function(){try{var p=new URLSearchParams(location.search);if(window.self===window.top&&!p.has('embed')){var a=document.getElementById('zw-standalone-back');if(a){a.style.display='inline-flex';a.addEventListener('click',function(e){if(window.history.length>1){e.preventDefault();window.history.back();}});}}}catch(e){}})();</script>
+</body>
+</html>
