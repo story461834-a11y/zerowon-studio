@@ -1,12 +1,12 @@
 {
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
-  "status": "running",
-  "currentStage": "REWORKING",
+  "status": "cooldown",
+  "currentStage": "QA_TESTING",
   "lastDepartment": "utility",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "리드개발 민수",
-  "llmProviderActive": "크로스-AI (Qwen(qwen3.8-27b) × GPT(gpt-oss-120b))",
+  "activeAgent": "까칠한 QA 테라 (크로스-AI 위원회)",
+  "llmProviderActive": "무료 한도 쿨다운 (다음 릴레이 자동 재개)",
   "cycleCount": 19,
   "shippedCount": 11,
   "droppedCount": 7,
@@ -24,8 +24,8 @@
     "pmNote": "기존 '로파이 머신'과 동일한 16스텝 구조를 유지하되, '선택'이 아닌 '도장 찍기'라는 완전히 새로운 물리적 촉각 메타포로 차별화하겠습니다. 초기 상태 초기화와 런타임 오류 제로를 최우선 과제로 삼아 QA를 거칠 것이며, 60초 제한을 통한 긴장감을 유지합니다.",
     "cdNote": "단순 토글 버튼이 아닌 '도장(Tamp)'이라는 행위를 시각적으로 극한으로 끌어올려, 사용자가 비트를 '제작'한다는 실체감을 느끼게 만드는 것이 핵심입니다. Anti-Slop 원칙에 따라 '선 그리기'나 '파동 드로잉'은 철저히 배제하고, 정사각형 칸에 대한 압축·확장 애니메이션 중심의 인터랙션을 설계했습니다.",
     "department": "utility",
-    "status": "reworking",
-    "stageIndex": 4,
+    "status": "qa_testing",
+    "stageIndex": 3,
     "attempt": 3,
     "maxAttempts": 5,
     "qaScore": 65,
@@ -55,9 +55,9 @@
     ],
     "qaFeedback": "[Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b)] 테라의 고위험 결함 3건이 실제로 확인돼 점수를 크게 낮췄으며, 신규성도 기존 타이틀과 중복돼 88점 미만으로 반려합니다.\n최종 수정 명령: [자동 게이트 적발] 크로스-AI 만장일치 Anti-Slop 중복작 판정(기존 출시작과 과도한 유사성) 시작 화면에 뒤로가기·스킵 버튼을 추가하고, 키보드·스크린리더 접근성을 보강하세요. AudioContext는 사용자의 첫 터치(예: startBtn 클릭) 시에 초기화하거나 resumeAudio를 호출해 iOS 정지를 방지합니다. 게임 메카닉과 UI·그래픽을 기존 포켓 비트·터치 리듬 시리즈와 차별화하도록 새로운 인터랙션·시각 효과를 도입해 독창성을 확보하세요.",
     "createdAt": "2027-01-02T01:59:44.942Z",
-    "llmUsed": "Qwen(qwen3.8-27b) vs GPT(gpt-oss-120b)",
-    "builderProvider": "groq:qwen/qwen3.8-27b",
-    "builderVendor": "qwen"
+    "llmUsed": "GPT(gpt-oss-120b)",
+    "builderProvider": "groq:openai/gpt-oss-120b",
+    "builderVendor": "openai"
   },
   "departments": {
     "game": {
@@ -105,7 +105,7 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"로파이 도장: 60초 비트 프레스\" 스토어급 88점 돌파 위해 3차 재작업 착수",
+      "status": "\"로파이 도장: 60초 비트 프레스\" 3차 빌드 제출 (GPT(gpt-oss-120b))",
       "passRate": 67,
       "warnings": 7,
       "rank": "리드 개발자"
@@ -115,7 +115,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"로파이 도장: 60초 비트 프레스\" 크로스-AI 65점 반려 (2/5차)",
+      "status": "\"로파이 도장: 60초 비트 프레스\" 타사 AI 교차 검수·토론 개시",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -978,8 +978,8 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2027-01-02T02:02:32.217Z",
-  "updatedAt": "2027-01-02T02:02:32.217Z",
+  "lastHeartbeatAt": "2027-01-02T08:06:53.018Z",
+  "updatedAt": "2027-01-02T08:06:53.018Z",
   "studioLessons": [
     "다음 프로젝트에서는 초기 설계 단계에서 전체 기능 범위와 UX 흐름을 명확히 정의하고, 최소 기능 구현이 아닌 완전한 사용자 경험을 목표로 개발을 진행해야 합니다",
     "새로운 메카닉을 도입할 때는 기능 완성도와 메모리 관리, 접근성까지 균형 있게 검토해 출시 전 리스크를 최소화하자",
