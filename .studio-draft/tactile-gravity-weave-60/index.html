@@ -20,8 +20,11 @@ html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--fon
 canvas{display:block;width:100%;height:100%;}
 #ui{
     position:absolute;top:0;left:0;right:0;bottom:0;
-    display:flex;flex-direction:column;justify-content:center;align-items:center;
     pointer-events:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
 }
 .pane{
     backdrop-filter:blur(16px);
@@ -31,9 +34,14 @@ canvas{display:block;width:100%;height:100%;}
     padding:1.2rem 1.6rem;
     margin:0.6rem;
     min-height:44px;
-    display:flex;align-items:center;justify-content:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
     pointer-events:auto;
     font-variant-numeric:tabular-nums;
+    text-align:center;
+    word-break:keep-all;
 }
 button{
     background:var(--accent);
@@ -51,7 +59,8 @@ button:active{opacity:0.8;}
 #startScreen .desc{font-size:0.9rem;color:#aaa;margin-bottom:0.8rem;}
 #hud{
     position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;
-    display:flex;justify-content:space-between;padding:0.6rem 1rem;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:0.6rem 1rem;
     pointer-events:none;
 }
 #hud .pill{
@@ -65,24 +74,20 @@ button:active{opacity:0.8;}
 #endScreen{
     position:absolute;top:0;left:0;right:0;bottom:0;
     background:rgba(0,0,0,0.6);
-    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
     opacity:0;visibility:hidden;transition:opacity .3s;
 }
 #endScreen.show{opacity:1;visibility:visible;}
-#grade{font-size:3rem;margin:0.6rem 0;}
+#grade{font-size:3rem;margin:0.6rem 0;color:var(--gold);}
 #restartBtn{margin-top:0.8rem;}
 #muteToggle{
     position:absolute;bottom:env(safe-area-inset-bottom,0);right:1rem;
     background:var(--panel);
     width:44px;height:44px;border-radius:999px;
     display:flex;align-items:center;justify-content:center;
-    cursor:pointer;
-    pointer-events:auto;
+    cursor:pointer;pointer-events:auto;
 }
-#muteToggle::before{
-    content:'🔊';
-    font-size:1.2rem;
-}
+#muteToggle::before{content:'🔊';font-size:1.2rem;}
 .muted #muteToggle::before{content:'🔇';}
 </style>
 </head>
@@ -90,41 +95,36 @@ button:active{opacity:0.8;}
 <canvas id="c"></canvas>
 
 <div id="ui">
-    <!-- Start Screen -->
-    <div id="startScreen" class="pane" style="flex-direction:column;align-items:center;">
+    <!-- START SCREEN -->
+    <div id="startScreen" class="pane">
         <div class="title">중력 실: 60초 직조</div>
-        <div class="desc">3개의 중력 노드를 움직여 에너지 실을 목표 위성에 연결하세요.</div>
+        <div class="desc">행성 인력장을 손끝으로 당겨 실을 직조하듯 목표에 꿰어 넣는 촉각적 궤도 퍼즐</div>
+        <div id="bestScore" class="pill">최고 기록: 0</div>
         <button id="startBtn">시작</button>
     </div>
 
     <!-- HUD -->
-    <div id="hud" style="display:none;">
-        <div class="pill" id="timer">시간: 60</div>
-        <div class="pill" id="score">점수: 0</div>
+    <div id="hud" class="pill" style="display:none;">
+        <div id="timer" class="pill">시간: 60</div>
+        <div id="score" class="pill">점수: 0</div>
     </div>
 
-    <!-- End Screen -->
+    <!-- END SCREEN -->
     <div id="endScreen">
-        <div class="pane" style="flex-direction:column;align-items:center;">
-            <div id="grade">C</div>
-            <div id="finalScore">점수: 0</div>
-            <button id="restartBtn">다시 시작</button>
-        </div>
+        <div id="grade" class="pill">C</div>
+        <div id="finalScore" class="pill">점수: 0</div>
+        <button id="restartBtn">다시 시작</button>
     </div>
 
-    <!-- Mute Toggle -->
+    <!-- MUTE TOGGLE -->
     <div id="muteToggle"></div>
 </div>
 
 <script>
 (() => {
-    // ---------- 기본 설정 ----------
+    // ---------- 기본 변수 ----------
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
-    const dpr = window.devicePixelRatio || 1;
-    const W = () => canvas.width;
-    const H = () => canvas.height;
-
     const startScreen = document.getElementById('startScreen');
     const startBtn = document.getElementById('startBtn');
     const hud = document.getElementById('hud');
@@ -135,396 +135,392 @@ button:active{opacity:0.8;}
     const finalScoreEl = document.getElementById('finalScore');
     const restartBtn = document.getElementById('restartBtn');
     const muteToggle = document.getElementById('muteToggle');
+    const bestScoreEl = document.getElementById('bestScore');
 
-    // ---------- 사운드 ----------
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    let masterGain = audioCtx.createGain();
-    masterGain.connect(audioCtx.destination);
-    masterGain.gain.value = 1;
-    let muted = false;
-
-    const droneOsc = audioCtx.createOscillator();
-    const droneGain = audioCtx.createGain();
-    droneOsc.type = 'sine';
-    droneOsc.frequency.value = 40; // sub‑bass base
-    droneOsc.connect(droneGain).connect(masterGain);
-    droneOsc.start();
-
-    const playChime = () => {
-        const osc = audioCtx.createOscillator();
-        const env = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.15);
-        env.gain.setValueAtTime(0, audioCtx.currentTime);
-        env.gain.linearRampToValueAtTime(0.6, audioCtx.currentTime + 0.02);
-        env.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-        osc.connect(env).connect(masterGain);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.35);
-    };
-
-    const toggleMute = () => {
-        muted = !muted;
-        masterGain.gain.value = muted ? 0 : 1;
-        document.body.classList.toggle('muted', muted);
-    };
-    muteToggle.addEventListener('click', toggleMute);
-
-    // ---------- 게임 변수 ----------
-    const GAME_TIME = 60; // seconds
-    const NODE_COUNT = 3;
-    const NODE_RADIUS = 30;
-    const THREAD_SPEED = 180; // px/s
-    const TARGET_RADIUS = 30;
-    const FIELD_RES = 30; // grid resolution for visual mesh
-    const FIELD_STRENGTH = 2000; // scaling factor for field distortion
-    const MAX_STRENGTH = 2000; // absolute max node strength
-
-    let nodes = [];
-    let thread = {x:0, y:0, points:[]}; // points store recent positions for smooth curve
-    let particles = [];
-    let timeLeft = GAME_TIME;
-    let score = 0;
-    let running = false;
-    let lastTime = null;
-    let activeNode = null;
-    let startY = 0;
-    let bestScore = 0;
-
-    // ---------- 초기화 ----------
-    const resize = () => {
-        canvas.width = window.innerWidth * dpr;
-        canvas.height = window.innerHeight * dpr;
-        ctx.scale(dpr, dpr);
-    };
-    window.addEventListener('resize', resize);
+    // ---------- 캔버스 리사이즈 ----------
+    function resize(){
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = canvas.clientWidth * dpr;
+        canvas.height = canvas.clientHeight * dpr;
+        ctx.scale(dpr,dpr);
+    }
+    window.addEventListener('resize',resize);
     resize();
 
-    const initNodes = () => {
-        nodes = [];
-        const margin = 80;
-        for (let i = 0; i < NODE_COUNT; i++) {
+    // ---------- 오디오 ----------
+    let audioCtx, gainNode, droneOsc, chimeOsc;
+    let muted = false;
+    function initAudio(){
+        try{
+            audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+            gainNode = audioCtx.createGain();
+            gainNode.gain.value = 0.5;
+            gainNode.connect(audioCtx.destination);
+        }catch(e){
+            console.error('AudioContext init failed',e);
+        }
+    }
+    function startDrone(){
+        if(!audioCtx) return;
+        droneOsc = audioCtx.createOscillator();
+        droneOsc.type = 'sine';
+        droneOsc.frequency.value = 30; // sub‑bass base
+        droneOsc.connect(gainNode);
+        droneOsc.start();
+    }
+    function updateDrone(strength){
+        if(!droneOsc) return;
+        // strength ∈ [-MAX_STRENGTH, MAX_STRENGTH]
+        const base = 30;
+        const range = 70; // up to 100Hz
+        const freq = base + (strength / MAX_STRENGTH) * range;
+        droneOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+    }
+    function playChime(){
+        if(!audioCtx) return;
+        chimeOsc = audioCtx.createOscillator();
+        chimeOsc.type = 'triangle';
+        chimeOsc.frequency.value = 800;
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0, audioCtx.currentTime);
+        env.gain.linearRampToValueAtTime(0.6, audioCtx.currentTime+0.01);
+        env.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.6);
+        chimeOsc.connect(env).connect(gainNode);
+        chimeOsc.start();
+        chimeOsc.stop(audioCtx.currentTime+0.6);
+    }
+
+    // ---------- 게임 상태 ----------
+    const MAX_STRENGTH = 150;
+    const NODE_COUNT = 3;
+    const nodes = [];
+    let thread = {points:[]};
+    let target = {x:0,y:0,radius:30};
+    let particles = [];
+    let score = 0;
+    let timeLeft = 60;
+    let running = false;
+    let lastTime = 0;
+    let shakeTime = 0;
+
+    // ---------- 초기화 ----------
+    function initGame(){
+        // reset timer & score
+        timeLeft = 60;
+        score = 0;
+        timerEl.textContent = `시간: ${timeLeft}`;
+        scoreEl.textContent = `점수: ${score}`;
+        // nodes
+        nodes.length = 0;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        for(let i=0;i<NODE_COUNT;i++){
             nodes.push({
-                x: margin + i * (window.innerWidth - 2 * margin) / (NODE_COUNT - 1),
-                y: window.innerHeight * 0.4,
-                strength: 800, // positive = attract, negative = repel
-                radius: NODE_RADIUS
+                x: w*(0.2+0.6*i/NODE_COUNT),
+                baseY: h*0.5,
+                y: h*0.5,
+                radius: 30,
+                strength: 0,
+                dragging:false
             });
         }
-    };
-
-    const initThread = () => {
-        thread.x = -20;
-        thread.y = window.innerHeight * 0.5;
-        thread.points = [{x: thread.x, y: thread.y}];
-    };
-
-    const initGame = () => {
-        timeLeft = GAME_TIME;
-        score = 0;
-        timerEl.textContent = `시간: ${Math.ceil(timeLeft)}`;
-        scoreEl.textContent = `점수: ${score}`;
-        initNodes();
-        initThread();
-        particles = [];
-        running = false;
-        lastTime = null;
-    };
-    initGame();
-
-    // ---------- 로컬스토리지 ----------
-    const setBestScore = (val) => {
-        try {
-            const cur = Number(localStorage.getItem('bestScore')||0);
-            if (val > cur) {
-                localStorage.setItem('bestScore', val);
-                bestScore = val;
-            }
-        } catch(e){}
-    };
-    const loadBestScore = () => {
-        try{
-            bestScore = Number(localStorage.getItem('bestScore')||0);
-        }catch(e){bestScore=0;}
-    };
-    loadBestScore();
-
-    // ---------- 입력 ----------
-    const onPointerDown = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left);
-        const y = (e.clientY - rect.top);
-        for (let n of nodes) {
-            const dx = x - n.x;
-            const dy = y - n.y;
-            if (dx*dx + dy*dy <= n.radius*n.radius) {
-                activeNode = n;
-                startY = y;
-                break;
-            }
+        // thread start point (left edge)
+        thread.points = [{x:0,y:h*0.5}];
+        // target (right edge)
+        target.x = w;
+        target.y = h*0.5;
+        target.radius = 35;
+        // particles
+        particles.length = 0;
+        // audio
+        if(audioCtx && audioCtx.state === 'suspended'){
+            audioCtx.resume().catch(()=>{});
         }
-    };
-    const onPointerMove = (e) => {
-        if (!activeNode) return;
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left);
-        const y = (e.clientY - rect.top);
-        // horizontal drag moves node, vertical drag changes strength
-        activeNode.x = Math.max(activeNode.radius, Math.min(W()/dpr - activeNode.radius, x));
-        const deltaY = startY - y; // upward drag = increase
-        const newStrength = activeNode.strength + deltaY * 5;
-        activeNode.strength = Math.max(-MAX_STRENGTH, Math.min(MAX_STRENGTH, newStrength));
-        startY = y; // reset for smooth change
-    };
-    const onPointerUp = () => {
-        activeNode = null;
-    };
-    canvas.addEventListener('pointerdown', onPointerDown);
-    canvas.addEventListener('pointermove', onPointerMove);
-    canvas.addEventListener('pointerup', onPointerUp);
-    canvas.addEventListener('pointercancel', onPointerUp);
-    canvas.addEventListener('pointerout', onPointerUp);
-    canvas.addEventListener('pointerleave', onPointerUp);
+        startDrone();
+    }
 
     // ---------- 물리 ----------
-    const fieldAt = (x, y) => {
-        let fx = 0, fy = 0;
-        for (let n of nodes) {
-            const dx = x - n.x;
-            const dy = y - n.y;
-            const dist2 = dx*dx + dy*dy + 0.0001;
-            const force = n.strength / dist2;
-            fx += -force * dx;
-            fy += -force * dy;
-        }
-        return {fx, fy};
-    };
-
-    const updateThread = (dt) => {
-        // advance by constant speed along x, then apply field deflection
-        const steps = Math.max(1, Math.floor(THREAD_SPEED * dt / 2));
-        const stepDt = dt / steps;
-        for (let i = 0; i < steps; i++) {
-            thread.x += THREAD_SPEED * stepDt;
-            const {fx, fy} = fieldAt(thread.x, thread.y);
-            thread.y += (fy * stepDt * 0.8); // vertical influence
-        }
-
-        // keep recent points for smooth drawing
-        thread.points.push({x: thread.x, y: thread.y});
-        if (thread.points.length > 30) thread.points.shift();
-
-        // wrap
-        if (thread.x > W()/dpr + 20) {
-            thread.x = -20;
-            thread.y = H()/dpr * 0.5;
-            thread.points = [{x: thread.x, y: thread.y}];
-        }
-    };
-
-    const checkTarget = () => {
-        const tx = W()/dpr * 0.9;
-        const ty = H()/dpr * 0.5;
-        const dx = thread.x - tx;
-        const dy = thread.y - ty;
-        if (dx*dx + dy*dy < TARGET_RADIUS*TARGET_RADIUS) {
-            score++;
-            scoreEl.textContent = `점수: ${score}`;
-            spawnExplosion(thread.x, thread.y);
-            playChime();
-            // reset thread
-            thread.x = -20;
-            thread.y = H()/dpr * 0.5;
-            thread.points = [{x: thread.x, y: thread.y}];
-        }
-    };
-
-    // ---------- 파티클 ----------
-    const spawnExplosion = (x, y) => {
-        for (let i = 0; i < 30; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = Math.random() * 120 + 60;
-            particles.push({
-                x, y,
-                vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed,
-                life: 0.8,
-                maxLife: 0.8,
-                size: 4 + Math.random() * 3,
-                color: `hsl(${Math.random()*40+40},80%,70%)`
-            });
-        }
-    };
-
-    // ---------- 메인 루프 ----------
-    const update = (dt) => {
-        if (!running) return;
+    function update(dt){
+        if(!running) return;
         // timer
         timeLeft -= dt;
-        if (timeLeft <= 0) {
+        if(timeLeft <= 0){
             timeLeft = 0;
             endGame();
             return;
         }
         timerEl.textContent = `시간: ${Math.ceil(timeLeft)}`;
 
-        // update thread
-        updateThread(dt);
-        checkTarget();
+        // update node strengths from dragging
+        nodes.forEach(n=>{
+            if(!n.dragging){
+                // slowly return to neutral
+                n.strength *= 0.96;
+            }
+            updateDrone(n.strength);
+        });
+
+        // advance thread
+        const speed = 200; // px/s
+        const last = thread.points[thread.points.length-1];
+        let nx = last.x + speed*dt;
+        let ny = last.y;
+
+        // apply gravity from each node (simple inverse‑square)
+        let ax = 0, ay = 0;
+        nodes.forEach(n=>{
+            const dx = n.x - nx;
+            const dy = n.y - ny;
+            const dist2 = dx*dx + dy*dy + 1e-6;
+            const force = n.strength / dist2; // strength can be negative
+            ax += force * dx;
+            ay += force * dy;
+        });
+        // integrate
+        nx += ax*dt*5000; // scale factor for noticeable effect
+        ny += ay*dt*5000;
+
+        thread.points.push({x:nx,y:ny});
+
+        // trim old points to keep memory low
+        if(thread.points.length>200) thread.points.splice(0,thread.points.length-200);
+
+        // check target collision
+        const dxT = nx - target.x;
+        const dyT = ny - target.y;
+        if(dxT*dxT + dyT*dyT < target.radius*target.radius){
+            // success
+            score++;
+            scoreEl.textContent = `점수: ${score}`;
+            playChime();
+            shakeTime = 0.2;
+            // particle burst
+            for(let i=0;i<30;i++){
+                const angle = Math.random()*Math.PI*2;
+                const speedP = Math.random()*120+80;
+                particles.push({
+                    x: target.x,
+                    y: target.y,
+                    vx: Math.cos(angle)*speedP,
+                    vy: Math.sin(angle)*speedP,
+                    life:0,
+                    max:0.6,
+                    size:4+Math.random()*3,
+                    color:'rgba(255,215,0,1)'
+                });
+            }
+            // reset thread
+            thread.points = [{x:0,y:canvas.clientHeight*0.5}];
+        }
 
         // update particles
-        particles = particles.filter(p => {
-            p.life -= dt;
-            if (p.life <= 0) return false;
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
+        particles.forEach(p=>{
+            p.life += dt;
+            p.x += p.vx*dt;
+            p.y += p.vy*dt;
             p.vx *= 0.96;
             p.vy *= 0.96;
-            return true;
         });
-    };
+        particles = particles.filter(p=>p.life<p.max);
+    }
 
-    const drawMesh = () => {
-        const cols = Math.floor(W()/dpr / FIELD_RES);
-        const rows = Math.floor(H()/dpr / FIELD_RES);
-        ctx.strokeStyle = 'rgba(0,188,212,0.15)';
-        ctx.lineWidth = 1;
-        for (let i = 0; i <= cols; i++) {
-            for (let j = 0; j <= rows; j++) {
-                const sx = i * FIELD_RES;
-                const sy = j * FIELD_RES;
-                const {fx, fy} = fieldAt(sx, sy);
-                const ex = sx + fx * 0.02;
-                const ey = sy + fy * 0.02;
-                ctx.beginPath();
-                ctx.moveTo(sx, sy);
-                ctx.lineTo(ex, ey);
-                ctx.stroke();
-            }
-        }
-    };
+    // ---------- 그리기 ----------
+    function draw(){
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0,0,w,h);
 
-    const draw = () => {
-        ctx.clearRect(0, 0, W()/dpr, H()/dpr);
-
-        // background
-        ctx.fillStyle = '#111';
-        ctx.fillRect(0, 0, W()/dpr, H()/dpr);
-
-        // stars (static, cheap)
-        ctx.fillStyle = '#222';
-        for (let i = 0; i < 30; i++) {
-            const sx = Math.random() * W()/dpr;
-            const sy = Math.random() * H()/dpr;
-            const sr = Math.random() * 1.2 + 0.3;
-            ctx.beginPath();
-            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-            ctx.fill();
+        // background (subtle star field)
+        ctx.fillStyle = '#0A0A0C';
+        ctx.fillRect(0,0,w,h);
+        ctx.fillStyle = 'rgba(255,255,255,0.02)';
+        for(let i=0;i<80;i++){
+            const sx = Math.random()*w;
+            const sy = Math.random()*h;
+            ctx.fillRect(sx,sy,1,1);
         }
 
-        // field mesh
-        drawMesh();
+        // screen shake
+        if(shakeTime>0){
+            const shakeAmt = 4 * (shakeTime/0.2);
+            ctx.translate((Math.random()-0.5)*shakeAmt,(Math.random()-0.5)*shakeAmt);
+            shakeTime -= 1/60;
+        }
 
-        // thread (glowing curve)
-        ctx.strokeStyle = 'rgba(0,188,212,0.85)';
-        ctx.lineWidth = 6;
-        ctx.lineCap = 'round';
+        // draw gravity mesh (simple lines between nodes)
+        ctx.strokeStyle = 'rgba(0,188,212,0.4)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        const pts = thread.points;
-        for (let i = 0; i < pts.length - 1; i++) {
-            const p0 = pts[i];
-            const p1 = pts[i + 1];
-            const mx = (p0.x + p1.x) / 2;
-            const my = (p0.y + p1.y) / 2;
-            if (i === 0) ctx.moveTo(p0.x, p0.y);
-            ctx.quadraticCurveTo(p0.x, p0.y, mx, my);
-        }
+        nodes.forEach((n,i)=>{
+            if(i===0) ctx.moveTo(n.x,n.y);
+            else ctx.lineTo(n.x,n.y);
+        });
         ctx.stroke();
 
-        // nodes
-        for (let n of nodes) {
-            // halo indicating strength
-            const halo = Math.min(0.6, Math.abs(n.strength) / MAX_STRENGTH);
-            ctx.fillStyle = n.strength >= 0 ? `rgba(0,188,212,${0.2+halo})` : `rgba(255,0,150,${0.2+halo})`;
+        // draw thread (energy line)
+        if(thread.points.length>1){
+            ctx.strokeStyle = 'rgba(0,188,212,0.85)';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.arc(n.x, n.y, n.radius + 8, 0, Math.PI * 2);
-            ctx.fill();
-
-            // core
-            ctx.fillStyle = 'rgba(0,188,212,0.6)';
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-            ctx.fill();
-
-            // border
-            ctx.strokeStyle = '#00bcd4';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+            const pts = thread.points;
+            ctx.moveTo(pts[0].x,pts[0].y);
+            for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x,pts[i].y);
             ctx.stroke();
         }
 
-        // target
+        // draw nodes
+        nodes.forEach(n=>{
+            const halo = Math.min(0.6, Math.abs(n.strength)/MAX_STRENGTH);
+            const base = n.strength>=0 ? `rgba(0,188,212,${0.2+halo})` : `rgba(255,0,150,${0.2+halo})`;
+            ctx.fillStyle = base;
+            ctx.beginPath();
+            ctx.arc(n.x,n.y,n.radius+8,0,Math.PI*2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(0,188,212,0.6)';
+            ctx.beginPath();
+            ctx.arc(n.x,n.y,n.radius,0,Math.PI*2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#00bcd4';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(n.x,n.y,n.radius,0,Math.PI*2);
+            ctx.stroke();
+        });
+
+        // draw target
         ctx.fillStyle = 'rgba(255,215,0,0.3)';
         ctx.beginPath();
-        ctx.arc(W()/dpr * 0.9, H()/dpr * 0.5, TARGET_RADIUS, 0, Math.PI * 2);
+        ctx.arc(target.x,target.y,target.radius,0,Math.PI*2);
         ctx.fill();
         ctx.strokeStyle = '#ffd700';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(W()/dpr * 0.9, H()/dpr * 0.5, TARGET_RADIUS, 0, Math.PI * 2);
+        ctx.arc(target.x,target.y,target.radius,0,Math.PI*2);
         ctx.stroke();
 
-        // particles
-        for (let p of particles) {
-            const alpha = p.life / p.maxLife;
-            ctx.globalAlpha = alpha;
+        // draw particles
+        particles.forEach(p=>{
+            const a = 1 - p.life/p.max;
+            ctx.globalAlpha = a;
             ctx.fillStyle = p.color;
             ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
             ctx.fill();
-        }
+        });
         ctx.globalAlpha = 1;
-    };
+    }
 
-    const loop = (timestamp) => {
-        const now = timestamp / 1000;
-        const dt = lastTime ? now - lastTime : 0;
+    // ---------- 메인 루프 ----------
+    function loop(ts){
+        const now = ts/1000;
+        const dt = lastTime? now-lastTime : 0;
         lastTime = now;
         update(dt);
         draw();
         requestAnimationFrame(loop);
-    };
+    }
     requestAnimationFrame(loop);
 
-    // ---------- 게임 흐름 ----------
-    const startGame = () => {
-        audioCtx.resume().catch(()=>{});
-        initGame();
-        startScreen.style.display = 'none';
-        hud.style.display = 'flex';
-        running = true;
+    // ---------- 터치 입력 ----------
+    let activeId = null;
+    canvas.addEventListener('pointerdown',e=>{
+        if(e.pointerType!=='touch') return;
+        activeId = e.pointerId;
+        const x=e.clientX, y=e.clientY;
+        nodes.forEach(n=>{
+            const dx=n.x-x, dy=n.y-y;
+            if(dx*dx+dy*dy <= n.radius*n.radius){
+                n.dragging = true;
+                n.baseY = n.y; // remember start Y
+            }
+        });
+    },{passive:false});
+
+    canvas.addEventListener('pointermove',e=>{
+        if(e.pointerId!==activeId) return;
+        const y=e.clientY;
+        nodes.forEach(n=>{
+            if(n.dragging){
+                const delta = n.baseY - y; // upward drag = positive
+                n.strength = Math.max(-MAX_STRENGTH, Math.min(MAX_STRENGTH, delta/1.5));
+                n.y = n.baseY + delta*0.2; // visual follow
+            }
+        });
+    },{passive:false});
+
+    const endTouch = e=>{
+        if(e.pointerId!==activeId) return;
+        nodes.forEach(n=>n.dragging=false);
+        activeId=null;
     };
-    const endGame = () => {
+    canvas.addEventListener('pointerup',endTouch,{passive:false});
+    canvas.addEventListener('pointercancel',endTouch,{passive:false});
+
+    // ---------- UI 로직 ----------
+    function loadBest(){
+        let best=0;
+        try{
+            const v=localStorage.getItem('gravityThreadBest');
+            if(v!==null) best=parseInt(v,10)||0;
+        }catch(e){}
+        bestScoreEl.textContent = `최고 기록: ${best}`;
+    }
+    function saveBest(){
+        try{
+            const v=localStorage.getItem('gravityThreadBest');
+            const best=v!==null?parseInt(v,10)||0:0;
+            if(score>best) localStorage.setItem('gravityThreadBest',score.toString());
+        }catch(e){}
+    }
+
+    function startGame(){
+        if(!audioCtx) initAudio();
+        if(audioCtx && audioCtx.state==='suspended'){
+            audioCtx.resume().catch(()=>{});
+        }
+        initGame();
+        startScreen.style.display='none';
+        hud.style.display='flex';
+        running = true;
+    }
+
+    function endGame(){
         running = false;
         // grade
-        let grade = 'C';
-        if (score >= 30) grade = 'S';
-        else if (score >= 20) grade = 'A';
-        else if (score >= 10) grade = 'B';
+        let grade='C';
+        if(score>=30) grade='S';
+        else if(score>=20) grade='A';
+        else if(score>=10) grade='B';
         gradeEl.textContent = grade;
         finalScoreEl.textContent = `점수: ${score}`;
-        setBestScore(score);
+        saveBest();
+        loadBest();
         endScreen.classList.add('show');
-    };
-    const restartGame = () => {
+    }
+
+    function restartGame(){
         endScreen.classList.remove('show');
         startGame();
-    };
+    }
 
-    startBtn.addEventListener('click', startGame);
-    restartBtn.addEventListener('click', restartGame);
+    startBtn.addEventListener('click',startGame);
+    restartBtn.addEventListener('click',restartGame);
+    muteToggle.addEventListener('click',()=>{
+        muted = !muted;
+        if(muted){
+            gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+            document.body.classList.add('muted');
+        }else{
+            gainNode.gain.setTargetAtTime(0.5, audioCtx.currentTime, 0.1);
+            document.body.classList.remove('muted');
+        }
+    });
+
+    // ---------- 초기 로드 ----------
+    loadBest();
 })();
 </script>
 </body>

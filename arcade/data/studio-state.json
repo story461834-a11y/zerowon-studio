@@ -1,16 +1,16 @@
 {
   "studioName": "ZeroWon Studio",
   "tagline": "자본금 0원으로 24시간 쉬지 않고 기획·코딩·반려·출시하는 자율 AI 앱·게임 공방",
-  "status": "running",
-  "currentStage": "REWORKING",
+  "status": "cooldown",
+  "currentStage": "QA_TESTING",
   "lastDepartment": "game",
   "nextDepartmentOverride": "auto",
-  "activeAgent": "리드개발 민수",
-  "llmProviderActive": "크로스-AI (Qwen(qwen3.8-27b) × GPT(gpt-oss-120b) × GPT(gpt-oss-20b))",
+  "activeAgent": "까칠한 QA 테라 (크로스-AI 위원회)",
+  "llmProviderActive": "무료 한도 쿨다운 (다음 릴레이 자동 재개)",
   "cycleCount": 18,
   "shippedCount": 11,
   "droppedCount": 6,
-  "totalRejections": 32,
+  "totalRejections": 34,
   "lastShippedSlug": "baconian-pixel-crypt-60",
   "lastShippedTitle": "베이컨 픽셀 암호",
   "activeDraft": {
@@ -24,15 +24,15 @@
     "pmNote": "단순 궤도 계산이 아닌 '공간을 직접 변형하는' 인터랙션으로 UX 차별화를 확보하되, 모바일 GPU 부하를 줄이기 위해 노드 개수를 3개로 제한하고 60초 내 분명한 스코어링 로직을 적용하세요.",
     "cdNote": "반복되는 '선 그리기' 아류작이 아닌, 중력장의 물리적 밀도를 손끝으로 '직조(Weave)'하는 새로운 감각을 만들어 내야 합니다. 시각적 피드백은 과한 이펙트 대신 중력 메쉬의 미세한 떨림으로만 표현해 집중도를 극대화하세요.",
     "department": "game",
-    "status": "reworking",
-    "stageIndex": 4,
-    "attempt": 3,
+    "status": "qa_testing",
+    "stageIndex": 3,
+    "attempt": 5,
     "maxAttempts": 5,
-    "qaScore": 38,
-    "qaSummary": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)] 60초 타이머만 있는 빈 캔버스. 중력 왜곡이라는 핵심 메커니즘이 코드에서 증발했고, 시각적 허전함은 극에 달한다. 플레이어가 할 수 있는 것은 '시작' 버튼 누르기뿐이다.",
+    "qaScore": 52,
+    "qaSummary": "[GPT(gpt-oss-20b) vs Qwen(qwen3.8-27b)] 테라의 공격 중 '오디오 초기화 오류'와 '핵심 로직 중략'은 실제 코드와 텔레메트리상 명백한 결함이므로 채택한다. 반면 '조작 단순화' 지적은 개발자의 설계 의도 설명이 타당해 기각한다. 그러나 게임이 시작조차 되지 않는 치명적 버그와 검증 불가 상태는 앱스토어 출시 기준을 충족하지 못한다.",
     "qaChecks": {
       "mobileViewport": true,
-      "consoleErrors": 0,
+      "consoleErrors": 1,
       "interactiveCheck": true,
       "touchFirst": true,
       "antiSlop": true
@@ -51,11 +51,25 @@
         "critique": "[자동 게이트 적발] 시각 품질 미달 감지(어둡거나 텅 빈 화면: 유효픽셀 7%, 색상군 50종) — 애플/구글 스토어급 비주얼로 전면 리디자인 필수 1) 핵심 조작 로직(홀드/드래그) 완전 누락. 노드 이동 및 중력장 실시간 왜곡 기능이 코드에 존재하지 않아 게임이 아예 성립하지 않음. / 2) 시각적 허전함(Visual Blank) 심각. 배경은 어둡고 별은 랜덤으로 깜빡이는 저품질 렌더링으로, 중력장 메쉬나 에너지 실의 역동성이 전혀 느껴지지 않음. / 3) 물리 시뮬레이션 허구. THREAD_SPEED와 FIELD_STRENGTH 상수는 정의되어 있으나, 실제 중력 벡터 계산 및 실의 경로 보간 로직이 구현되지 않아 '자동 연결'이 불가능함.",
         "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
         "at": "2027-01-01T20:56:12.744Z"
+      },
+      {
+        "attempt": 3,
+        "score": 48,
+        "critique": "[자동 게이트 적발] 시각 품질 미달 감지(어둡거나 텅 빈 화면: 유효픽셀 6%, 색상군 30종) — 애플/구글 스토어급 비주얼로 전면 리디자인 필수 1) 시작 화면 이후 게임 캔버스가 사실상 비어 있어 시각적 허전함(Anti-Slop 위반)이 극심함 / 2) 핵심 조작인 '홀드하여 인력장 왜곡'이 Playwright 테스트에서 전혀 검증되지 않음 / 3) 에너지 실의 물리적 궤적 계산 로직이 코드에서 불분명하여 실제 중력 곡면 추종 여부 의문",
+        "reviewer": "크로스-AI (GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-",
+        "at": "2027-01-02T01:25:50.186Z"
+      },
+      {
+        "attempt": 4,
+        "score": 52,
+        "critique": "[자동 게이트 적발] 런타임 JS 예외 1건 발생: Cannot read properties of undefined (reading 'resume') 1. startGame()에서 initAudio()를 반드시 먼저 호출하고, audioCtx 존재 여부를 확인한 후 resume하도록 수정하라. 2. 중략된 update() 함수 내 스레드 물리 계산 및 목표 도달 판정 로직을 전체 소스로 제출하여 검증받아야 한다. 3. 4차 제출임에도 기본 실행 오류가 남아 있어 신뢰도가 급락했으므로, 로컬에서 '시작' 버튼 클릭 시 에러 없이 화면 전환되는지 반드시 확인 후 제출하라.",
+        "reviewer": "크로스-AI (GPT(gpt-oss-20b) vs Qwen(qwen3.8-27b))",
+        "at": "2027-01-02T01:26:54.642Z"
       }
     ],
-    "qaFeedback": "[GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)] 60초 타이머만 있는 빈 캔버스. 중력 왜곡이라는 핵심 메커니즘이 코드에서 증발했고, 시각적 허전함은 극에 달한다. 플레이어가 할 수 있는 것은 '시작' 버튼 누르기뿐이다.\n최종 수정 명령: [자동 게이트 적발] 시각 품질 미달 감지(어둡거나 텅 빈 화면: 유효픽셀 7%, 색상군 50종) — 애플/구글 스토어급 비주얼로 전면 리디자인 필수 1) 핵심 조작 로직(홀드/드래그) 완전 누락. 노드 이동 및 중력장 실시간 왜곡 기능이 코드에 존재하지 않아 게임이 아예 성립하지 않음. / 2) 시각적 허전함(Visual Blank) 심각. 배경은 어둡고 별은 랜덤으로 깜빡이는 저품질 렌더링으로, 중력장 메쉬나 에너지 실의 역동성이 전혀 느껴지지 않음. / 3) 물리 시뮬레이션 허구. THREAD_SPEED와 FIELD_STRENGTH 상수는 정의되어 있으나, 실제 중력 벡터 계산 및 실의 경로 보간 로직이 구현되지 않아 '자동 연결'이 불가능함.",
+    "qaFeedback": "[GPT(gpt-oss-20b) vs Qwen(qwen3.8-27b)] 테라의 공격 중 '오디오 초기화 오류'와 '핵심 로직 중략'은 실제 코드와 텔레메트리상 명백한 결함이므로 채택한다. 반면 '조작 단순화' 지적은 개발자의 설계 의도 설명이 타당해 기각한다. 그러나 게임이 시작조차 되지 않는 치명적 버그와 검증 불가 상태는 앱스토어 출시 기준을 충족하지 못한다.\n최종 수정 명령: [자동 게이트 적발] 런타임 JS 예외 1건 발생: Cannot read properties of undefined (reading 'resume') 1. startGame()에서 initAudio()를 반드시 먼저 호출하고, audioCtx 존재 여부를 확인한 후 resume하도록 수정하라. 2. 중략된 update() 함수 내 스레드 물리 계산 및 목표 도달 판정 로직을 전체 소스로 제출하여 검증받아야 한다. 3. 4차 제출임에도 기본 실행 오류가 남아 있어 신뢰도가 급락했으므로, 로컬에서 '시작' 버튼 클릭 시 에러 없이 화면 전환되는지 반드시 확인 후 제출하라.",
     "createdAt": "2027-01-01T20:54:08.371Z",
-    "llmUsed": "GPT(gpt-oss-120b) vs Qwen(qwen3.8-27b) → 심판 GPT(gpt-oss-120b)",
+    "llmUsed": "GPT(gpt-oss-120b)",
     "builderProvider": "groq:openai/gpt-oss-120b",
     "builderVendor": "openai"
   },
@@ -105,7 +119,7 @@
       "name": "리드개발 민수",
       "role": "풀스택·게임 개발자",
       "department": "game",
-      "status": "\"중력 실: 60초 직조\" 스토어급 88점 돌파 위해 3차 재작업 착수",
+      "status": "\"중력 실: 60초 직조\" 5차 빌드 제출 (GPT(gpt-oss-120b))",
       "passRate": 67,
       "warnings": 6,
       "rank": "리드 개발자"
@@ -115,7 +129,7 @@
       "name": "까칠한 QA 테라",
       "role": "품질보증·레드팀",
       "department": "hq",
-      "status": "\"중력 실: 60초 직조\" 크로스-AI 38점 반려 (2/5차)",
+      "status": "\"중력 실: 60초 직조\" 타사 AI 교차 검수·토론 개시",
       "passRate": 100,
       "warnings": 0,
       "rank": "수석 감사관"
@@ -905,10 +919,9 @@
       ]
     }
   ],
-  "lastHeartbeatAt": "2027-01-01T20:56:12.744Z",
-  "updatedAt": "2027-01-01T20:56:12.744Z",
+  "lastHeartbeatAt": "2027-01-02T01:27:53.440Z",
+  "updatedAt": "2027-01-02T01:27:53.440Z",
   "studioLessons": [
-    "물리적 상호작용(회전/드래그) 게임은 수학적 안정성(중심점 근접 버그)과 모바일 한 손 조작의 현실적 한계(시간/개수)를 반드시 시뮬레이션으로 검증해야 한다.",
     "게임 메커니즘은 기존 타이틀과 명확히 차별화되는 요소를 중심으로 설계해야 한다.",
     "다음 프로젝트에서는 초기 설계 단계에서 전체 기능 범위와 UX 흐름을 명확히 정의하고, 최소 기능 구현이 아닌 완전한 사용자 경험을 목표로 개발을 진행해야 합니다",
     "새로운 메카닉을 도입할 때는 기능 완성도와 메모리 관리, 접근성까지 균형 있게 검토해 출시 전 리스크를 최소화하자",
@@ -919,6 +932,7 @@
     "런타임 안정성을 최우선으로 검증하고, 초기 상태 초기화 로직을 자동 테스트에 포함시켜야 한다.",
     "기존 메카닉의 단순 변형은 Anti-Slop 위반이므로, 핵심 상호작용 방식(트리거/피드백)을 완전히 재설계해야 한다.",
     "접근성, 플랫폼별 오디오 정책, 메모리 관리는 초기 설계 단계부터 검증해야 하는 필수 품질 기준이다.",
-    "AI 검토를 통해 코드와 사양 간 불일치를 조기에 발견하고, 기능 구현 시 사용자 경험과 명확한 요구사항을 최우선으로 설계하라."
+    "AI 검토를 통해 코드와 사양 간 불일치를 조기에 발견하고, 기능 구현 시 사용자 경험과 명확한 요구사항을 최우선으로 설계하라.",
+    "AI 개발 파이프라인에서 '중략된 코드'는 결함으로 간주하며, 런타임 에러가 있는 빌드는 QA 단계에서 즉시 반려해야 한다."
   ]
 }
