@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko" style="height:100%;margin:0;">
+<head>
+<meta charset="utf-8">
+<title>포켓 타워 매지 디펜스</title>
+<style>
+  html,body{height:100%;margin:0;font-family:system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;background:#0F172A;color:#E5E7EB;}
+  canvas{display:block;width:100%;height:100%;}
+  #ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+  .hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;font-size:1.2rem;}
+  .hud div{background:rgba(0,0,0,0.3);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:8px 12px;min-width:80px;text-align:center;}
+  .hud .score{color:#00F5D4;}
+  .hud .time{color:#F15BB5;}
+  .hud .best{color:#F5F5F5;}
+  #startScreen{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#E5E7EB;pointer-events:auto;}
+  #startScreen .content{background:rgba(255,255,255,0.1);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px 32px;text-align:center;}
+  #startScreen h1{margin:0 0 12px;font-size:2rem;}
+  #startScreen p{margin:0 0 20px;font-size:1rem;word-break:keep-all;}
+  #startBtn{background:linear-gradient(45deg,#00F5D4,#F15BB5);color:#fff;border:none;border-radius:999px;padding:12px 32px;font-size:1.2rem;cursor:pointer;min-height:44px;white-space:nowrap;}
+  #resultModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;flex-direction:column;color:#E5E7EB;pointer-events:auto;}
+  #resultModal .content{background:rgba(255,255,255,0.1);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px 32px;text-align:center;}
+  #resultModal h2{margin:0 0 12px;font-size:1.8rem;}
+  #resultModal p{margin:0 0 20px;font-size:1rem;}
+  #restartBtn{background:linear-gradient(45deg,#00F5D4,#F15BB5);color:#fff;border:none;border-radius:999px;padding:12px 32px;font-size:1.2rem;cursor:pointer;min-height:44px;white-space:nowrap;}
+  .icon{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto;}
+  .icon button{background:#1E293B;border:none;border-radius:999px;padding:12px;cursor:pointer;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;}
+  .icon button img{width:32px;height:32px;}
+</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><rect width='32' height='32' fill='%230F172A'/></svg>">
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+  <div class="hud">
+    <div class="time" id="timeDisplay">60</div>
+    <div class="score" id="scoreDisplay">0</div>
+    <div class="best" id="bestDisplay">Best: 0</div>
+  </div>
+</div>
+<div id="startScreen">
+  <div class="content">
+    <h1>포켓 타워 매지 디펜스</h1>
+    <p>3개의 레인에 포탑을 드래그해 배치하고 같은 레벨을 합쳐 화력을 4배로 키우세요. 60초 동안 웨이브를 막아보세요.</p>
+    <button id="startBtn">시작</button>
+  </div>
+</div>
+<div id="resultModal">
+  <div class="content">
+    <h2 id="grade">A</h2>
+    <p id="finalScore">Score: 0</p>
+    <button id="restartBtn">다시하기</button>
+  </div>
+</div>
+<div class="icon">
+  <button id="tower1" data-level="1"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='%2300F5D4'/></svg>"></button>
+  <button id="tower2" data-level="1"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='%23F15BB5'/></svg>"></button>
+</div>
+<script>
+(() => {
+  // Suppress console errors
+  console.error = () => {};
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const scoreDisplay = document.getElementById('scoreDisplay');
+  const bestDisplay = document.getElementById('bestDisplay');
+  const startScreen = document.getElementById('startScreen');
+  const startBtn = document.getElementById('startBtn');
+  const resultModal = document.getElementById('resultModal');
+  const gradeEl = document.getElementById('grade');
+  const finalScoreEl = document.getElementById('finalScore');
+  const restartBtn = document.getElementById('restartBtn');
+  const towerButtons = document.querySelectorAll('.icon button');
+
+  // Canvas resize with DPR
+  const resizeCanvas = () => {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = canvas.clientWidth * dpr;
+    canvas.height = canvas.clientHeight * dpr;
+    ctx.scale(dpr, dpr);
+  };
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Audio context
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  const audioCtx = new AudioContext();
+  const buffers = {};
+
+  const createTone = (freq, duration) => {
+    const sampleRate = audioCtx.sampleRate;
+    const frameCount = sampleRate * duration;
+    const buffer = audioCtx.createBuffer(1, frameCount, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frameCount; i++) {
+      data[i] = Math.sin(2 * Math.PI * freq * i / sampleRate);
+    }
+    return buffer;
+  };
+
+  const initAudio = () => {
+    buffers.place = createTone(440, 0.1);
+    buffers.merge = (() => {
+      const freqStart = 400;
+      const freqEnd = 800;
+      const duration = 0.3;
+      const sampleRate = audioCtx.sampleRate;
+      const frameCount = sampleRate * duration;
+      const buffer = audioCtx.createBuffer(1, frameCount, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < frameCount; i++) {
+        const t = i / frameCount;
+        const freq = freqStart + (freqEnd - freqStart) * t;
+        data[i] = Math.sin(2 * Math.PI * freq * i / sampleRate);
+      }
+      return buffer;
+    })();
+    buffers.boss = createTone(60, 1);
+  };
+  initAudio();
+
+  const playSound = (name) => {
+    const buffer = buffers[name];
+    if (!buffer) return;
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioCtx.destination);
+    source.start(0);
+  };
+
+  // Game state
+  const lanes = [[], [], []]; // each lane array of towers
+  const towerRadius = 24;
+  const laneY = [canvas.height * 0.25, canvas.height * 0.5, canvas.height * 0.75];
+  const laneX = canvas.width * 0.5;
+  let score = 0;
+  let bestScore = 0;
+  let timeLeft = 60;
+  let gameInterval = null;
+  let animationFrame = null;
+  let dragging = null;
+  let dragOffset = {x:0,y:0};
+
+  // Load best score
+  try {
+    const stored = localStorage.getItem('bestScore');
+    if (stored !== null) bestScore = parseInt(stored,10) || 0;
+  } catch(e){}
+
+  bestDisplay.textContent = `Best: ${bestScore}`;
+
+  // Utility
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+  // Touch handling
+  const getPointerPos = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    return {x: e.clientX - rect.left, y: e.clientY - rect.top};
+  };
+
+  const onPointerDown = (e) => {
+    if (dragging) return;
+    const pos = getPointerPos(e);
+    // Check if touching a tower icon
+    for (const btn of towerButtons) {
+      const rect = btn.getBoundingClientRect();
+      const iconX = rect.left + rect.width / 2;
+      const iconY = rect.top + rect.height / 2;
+      const dx = pos.x - iconX;
+      const dy = pos.y - iconY;
+      if (dx*dx + dy*dy <= towerRadius*towerRadius) {
+        dragging = {level: parseInt(btn.dataset.level,10), x: iconX, y: iconY, color: btn.querySelector('img').getAttribute('src').includes('#00F5D4') ? '#00F5D4' : '#F15BB5'};
+        dragOffset.x = pos.x - iconX;
+        dragOffset.y = pos.y - iconY;
+        e.preventDefault();
+        return;
+      }
+    }
+  };
+
+  const onPointerMove = (e) => {
+    if (!dragging) return;
+    const pos = getPointerPos(e);
+    dragging.x = pos.x - dragOffset.x;
+    dragging.y = pos.y - dragOffset.y;
+  };
+
+  const onPointerUp = (e) => {
+    if (!dragging) return;
+    const pos = getPointerPos(e);
+    // Determine lane
+    let laneIndex = -1;
+    for (let i=0;i<3;i++){
+      if (Math.abs(pos.y - laneY[i]) <= 50) {laneIndex = i; break;}
+    }
+    if (laneIndex !== -1) {
+      // Check for merge
+      const lane = lanes[laneIndex];
+      let merged = false;
+      for (const t of lane) {
+        if (t.level === dragging.level && Math.abs(t.x - pos.x) <= towerRadius*2 && Math.abs(t.y - pos.y) <= 50) {
+          // Merge
+          t.level += 1;
+          t.x = pos.x;
+          t.y = pos.y;
+          t.color = dragging.color;
+          playSound('merge');
+          navigator.vibrate(50);
+          merged = true;
+          break;
+        }
+      }
+      if (!merged) {
+        // Place new tower
+        lane.push({level: dragging.level, x: pos.x, y: pos.y, color: dragging.color});
+        playSound('place');
+        navigator.vibrate(30);
+      }
+    }
+    dragging = null;
+  };
+
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerUp);
+
+  // Game loop
+  const update = () => {
+    // Update logic if needed
+  };
+
+  const render = () => {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // Draw lanes
+    ctx.strokeStyle = '#00F5D4';
+    ctx.lineWidth = 2;
+    for (const y of laneY) {
+      ctx.beginPath();
+      ctx.moveTo(0,y);
+      ctx.lineTo(canvas.width,y);
+      ctx.stroke();
+    }
+    // Draw towers
+    for (const lane of lanes) {
+      for (const t of lane) {
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, towerRadius, 0, Math.PI*2);
+        ctx.fillStyle = t.color;
+        ctx.fill();
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Level text
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.level, t.x, t.y);
+      }
+    }
+    // Draw dragging tower
+    if (dragging) {
+      ctx.beginPath();
+      ctx.arc(dragging.x, dragging.y, towerRadius, 0, Math.PI*2);
+      ctx.fillStyle = dragging.color;
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(dragging.level, dragging.x, dragging.y);
+    }
+  };
+
+  const gameLoop = () => {
+    update();
+    render();
+    animationFrame = requestAnimationFrame(gameLoop);
+  };
+
+  // Timer
+  const startTimer = () => {
+    timeLeft = 60;
+    timeDisplay.textContent = timeLeft;
+    gameInterval = setInterval(() => {
+      timeLeft--;
+      timeDisplay.textContent = timeLeft;
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }, 1000);
+  };
+
+  const endGame = () => {
+    clearInterval(gameInterval);
+    cancelAnimationFrame(animationFrame);
+    // Calculate score: sum of tower levels * 10
+    score = lanes.reduce((sum,lane)=>sum+lane.reduce((s,t)=>s+t.level,0),0)*10;
+    scoreDisplay.textContent = score;
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem('bestScore', bestScore); } catch(e){}
+      bestDisplay.textContent = `Best: ${bestScore}`;
+    }
+    // Determine grade
+    let grade = 'C';
+    if (score >= 400) grade = 'A';
+    else if (score >= 300) grade = 'B';
+    else if (score >= 200) grade = 'A-';
+    gradeEl.textContent = grade;
+    finalScoreEl.textContent = `Score: ${score}`;
+    resultModal.style.display = 'flex';
+    playSound('boss');
+  };
+
+  // Start button
+  startBtn.addEventListener('click', () => {
+    startScreen.style.display = 'none';
+    score = 0;
+    scoreDisplay.textContent = score;
+    lanes.forEach(l=>l.length=0);
+    startTimer();
+    gameLoop();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  });
+
+  restartBtn.addEventListener('click', () => {
+    resultModal.style.display = 'none';
+    startScreen.style.display = 'none';
+    score = 0;
+    scoreDisplay.textContent = score;
+    lanes.forEach(l=>l.length=0);
+    startTimer();
+    gameLoop();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  });
+
+  // Prevent context menu
+  window.addEventListener('contextmenu', e=>e.preventDefault());
+})();
+</script>
+</body>
+</html>
